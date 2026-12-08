@@ -72,35 +72,43 @@ Cinco tarjetas de resumen:
 | Abonos recibidos (₡) | Total de pagos registrados en colones. |
 
 Debajo, una tarjeta por cada deudor con su saldo total y una caja por cada préstamo: nombre
-del préstamo, monto prestado, abonos y saldo. El lápiz junto al nombre abre los datos
-editables de la persona (nombre, teléfono, fecha y nota). Cuando tiene teléfono, aparece el
-botón **WhatsApp** con un mensaje preparado con el saldo y estado. Cada caja tiene sus propios
-botones de abono, aumento, historial y eliminación.
+del préstamo, nota opcional, monto prestado, abonos y saldo. El lápiz de la tarjeta edita los
+datos de la persona; el lápiz de cada caja edita nombre y nota del préstamo. Cuando la persona
+tiene teléfono, aparece el botón **WhatsApp** con un mensaje preparado con el saldo y estado.
+Cada caja tiene sus propios botones de abono, aumento, historial y eliminación.
 
 ### 1.4 Flujo de uso
 
 1. **Agregar deudor:** botón **Nuevo** (icono `+`); captura nombre, teléfono opcional, moneda,
    préstamo inicial, fecha de pago opcional y nota. Se crea el *Préstamo 1* con su primer
-   movimiento. El lápiz abre **Editar datos** para corregir nombre, teléfono, fecha y nota.
-2. **Préstamo aparte:** botón **Préstamo aparte** de la tarjeta; captura nombre opcional del
+   movimiento.
+2. **Editar persona:** el lápiz de la tarjeta corrige nombre, teléfono, fecha y nota general.
+3. **Préstamo aparte:** botón **Préstamo aparte** de la tarjeta; captura nombre opcional del
    préstamo, monto, fecha y nota. Crea un segmento independiente para esa misma persona.
-3. **Abono dirigido:** en la caja del préstamo, botón **Abono**; el pago solo resta de ese
-   préstamo y registra su saldo corrido.
-4. **Aumentar un préstamo:** botón **Aumentar** sobre el mismo préstamo; suma dinero a esa
+4. **Editar préstamo:** el lápiz dentro de cada caja cambia el nombre y la nota de ese segmento;
+   el monto histórico se mantiene y se ajusta con Abono o Aumentar.
+5. **Abono dirigido:** en la caja del préstamo, botón **Abono**; el pago solo resta de ese
+   préstamo y registra su saldo corrido. Al quedar en cero muestra **Pagado**; si el monto
+   excede el saldo, pide confirmación y permite registrar el exceso.
+6. **Aumentar un préstamo:** botón **Aumentar** sobre el mismo préstamo; suma dinero a esa
    obligación y el saldo sube con signo `+`.
-5. **Estado de pago:** la fecha real se clasifica como **vencido**, **vence en ≤7 días**,
+7. **Buscar y ordenar:** el campo superior busca por nombre, teléfono, nota o préstamo; el
+   selector ordena por urgencia, mayor/menor saldo, nombre o filtra vencidos, por vencer y
+   pagados.
+8. **Estado de pago:** la fecha real se clasifica como **vencido**, **vence en ≤7 días**,
    **al día** o **pagado**; las tarjetas vencidas aparecen primero.
-6. **WhatsApp:** si la persona tiene teléfono, el botón **WhatsApp** abre un panel con el
+9. **WhatsApp:** si la persona tiene teléfono, el botón **WhatsApp** abre un panel con el
    mensaje ajustable, el saldo y el estado. **Compartir PDF** usa el menú nativo con archivo y
    texto cuando el dispositivo lo admite; **Copiar texto**, **Descargar PDF** y **Abrir chat**
    sirven como respaldo en navegadores que no adjuntan archivos directo.
-7. **Historial y PDF:** botón **Historial** de cada préstamo; en el modal, botón **PDF** para
-   ese préstamo específico (ver sección 1.5).
-8. **Eliminar:** la papelera de cada caja borra ese préstamo; la papelera de la tarjeta borra
-   a la persona con todos sus préstamos. **Vaciar** borra todo el registro local.
-9. **Respaldar y restaurar:** **Respaldo** descarga un JSON con todo el registro; **Restaurar**
-   lo recupera en este dispositivo (ver sección 1.6).
-10. **Exportar a Excel:** botón **Excel** de la barra superior; ver sección 1.7.
+10. **Historial y PDF:** botón **Historial** de cada préstamo; en el modal, botón **PDF** para
+    ese préstamo específico (ver sección 1.5).
+11. **Bloqueo con PIN:** el candado de la barra superior activa un PIN local; al volver a abrir
+    la app pide el número hasta desbloquearla en esa sesión.
+12. **Eliminar:** la papelera de cada caja borra ese préstamo; la papelera de la tarjeta borra
+    a la persona con todos sus préstamos. **Vaciar** borra todo el registro local.
+13. **Respaldar, Excel y restaurar:** **Respaldo** descarga un JSON; **Restaurar** lo recupera;
+    **Excel** genera el libro con tres hojas (ver secciones 1.6 y 1.7).
 
 ### 1.5 Historial por préstamo y PDF para compartir por WhatsApp
 
@@ -138,7 +146,7 @@ El botón **Excel** genera un libro `.xlsx` con tres hojas:
 - **Resumen:** una fila por persona con moneda, teléfono, total prestado, abonos, saldo
   pendiente, próximo pago y nota; al final los totales de pendiente en USD y CRC.
 - **Prestamos:** una fila por cada préstamo independiente con persona, nombre del préstamo,
-  monto prestado, abonos y saldo.
+  monto prestado, abonos, saldo y nota del segmento.
 - **Movimientos:** una fila por operación con persona, préstamo, fecha, concepto, tipo
   (Préstamo/Abono), monto y saldo corrido.
 
@@ -153,7 +161,8 @@ Detalles del guardado:
 
 ### 1.8 Dónde se guardan los datos
 
-- Clave de `localStorage`: **`prestamos_pwa_v3`**.
+- Clave de `localStorage`: **`prestamos_pwa_v3`** para el registro; `prestamos_pin_v1` guarda
+  únicamente el hash del bloqueo local y `prestamos_theme` la paleta elegida.
 - Persisten al cerrar el navegador; son locales al dispositivo/navegador y no se sincronizan
   entre varios equipos.
 - Los registros guardados con versiones anteriores (`prestamos_pwa_v2`, `prestamos_pwa_v1`) se
@@ -166,7 +175,7 @@ Detalles del guardado:
 ### 1.9 Modo offline e instalación (PWA)
 
 - `manifest.webmanifest` define nombre, colores, orientación vertical e íconos de 192 y 512 px.
-- `sw.js` (service worker, caché `prestamos-pwa-v10`) guarda la página, el manifest, los íconos
+- `sw.js` (service worker, caché `prestamos-pwa-v11`) guarda la página, el manifest, los íconos
   y las dos librerías de CDN (Excel y PDF); la primera visita con conexión queda disponible sin
   conexión.
 - Instalación: en Chrome/Android, menú **⋮ → Agregar a pantalla de inicio**; en iOS Safari,
@@ -202,6 +211,33 @@ El botón de colores en la barra superior recorre cuatro paletas armoniosas:
 La elección se guarda en `localStorage` con la clave `prestamos_theme` y se conserva al cerrar
 la app; los colores están centralizados en variables CSS bajo `:root` y los selectores
 `[data-theme="ocean"]`, `[data-theme="sunset"]` y `[data-theme="noche"]`.
+
+### 1.12 Búsqueda, orden y filtros
+
+- El cuadro superior busca en vivo por nombre, teléfono, nota general, nombre de préstamo, nota
+  del segmento y conceptos del historial.
+- El selector permite ver: **Por urgencia** (predeterminado), **Mayor saldo**, **Menor saldo**,
+  **Nombre A–Z**, **Vencidos**, **Por vencer** y **Pagados**.
+- Los totales superiores siguen sumando todo el registro; el filtro solo cambia qué tarjetas se
+  muestran debajo.
+
+### 1.13 Pagos liquidados y pagos en exceso
+
+- Cuando un abono deja el saldo del préstamo exactamente en cero, la caja muestra la etiqueta
+  **Pagado**; si todos los segmentos de la persona están en cero, su estado pasa a *Pagado*.
+- Si el abono es mayor que el saldo, la app muestra el monto del exceso y pide confirmación
+  antes de guardarlo. Al aceptarlo, el saldo queda negativo como “saldo a favor”; no se marca
+  como Pagado y queda visible para revisarlo.
+
+### 1.14 Bloqueo local con PIN
+
+- El candado de la barra superior activa un PIN de al menos cuatro caracteres. El PIN se guarda
+  como resumen hash en el dispositivo, no en texto plano ni en el repositorio.
+- Mientras la sesión esté desbloqueada puedes trabajar; con **Bloquear ahora** o al cerrar y
+  volver a abrir la PWA, la pantalla pide el PIN antes de mostrar los datos.
+- El menú del candado permite **Cambiar PIN** o **Quitar PIN** tras verificar el número actual.
+- Limitación: este bloqueo oculta la interfaz y no cifra `localStorage`; no sustituye el bloqueo
+  del sistema del teléfono ni un servidor con cuentas.
 
 ---
 
@@ -272,6 +308,7 @@ Cada deudor en `state.debtors[]` posee un arreglo de préstamos independientes:
 | `loans[]` | arreglo | Préstamos independientes de esa persona. |
 | `loans[].id` | texto | Identificador del préstamo. |
 | `loans[].title` | texto | Nombre visible del segmento. |
+| `loans[].note` | texto | Nota opcional de ese préstamo. |
 | `loans[].principal` | número | Monto prestado en ese segmento (crece con *Aumentar*). |
 | `loans[].paid` | número | Suma de abonos dirigidos a ese préstamo. |
 | `loans[].movements[]` | arreglo | Historial ordenado de ese préstamo. |

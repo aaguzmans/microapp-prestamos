@@ -64,8 +64,14 @@ git push -u origin main
   reemplaza el local tras confirmar.
 - Cada persona puede tener varios préstamos separados; el botón **Abono** aplica al préstamo
   seleccionado y **Aumentar** suma al mismo préstamo.
-- El lápiz de la tarjeta edita nombre, teléfono, fecha de pago y nota, sin borrar préstamos,
-  abonos ni movimientos.
+- El lápiz de la tarjeta edita nombre, teléfono, fecha de pago y nota general; el lápiz de cada
+  préstamo edita su nombre y nota. El monto histórico no se reescribe: usa Abono o Aumentar.
+- El cuadro de búsqueda filtra personas, teléfonos, notas y préstamos; el selector ordena por
+  urgencia, saldo o nombre, y puede mostrar solo vencidos, por vencer o pagados.
+- Cuando un abono deja el saldo en cero, el préstamo se marca **Pagado**. Si el abono excede el
+  saldo, la app avisa el exceso y pide confirmación antes de guardarlo negativo.
+- El candado activa un PIN local de cuatro caracteres o más; cambia o quita el PIN desde el
+  mismo menú. Es un bloqueo visual de la app en este dispositivo, no cifrado de respaldos.
 - La fecha de pago real muestra **vencido**, **vence pronto** o **al día**; las tarjetas
   vencidas aparecen primero.
 - Con teléfono registrado, el botón **WhatsApp** abre un panel con el mensaje editable, el

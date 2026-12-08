@@ -85,6 +85,28 @@
   .toolbar .btn-ghost { flex: 1 1 100%; }
   @media (min-width: 560px) { .toolbar .btn-ghost, .toolbar .btn-backup, .toolbar .btn-restore { flex: 1 1 160px; } }
 
+  .searchbar { display: grid; grid-template-columns: 1fr 138px; gap: 8px; margin-bottom: 10px; }
+  .search-wrap { position: relative; min-width: 0; }
+  .search-wrap svg { position: absolute; left: 10px; top: 50%; width: 15px; height: 15px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+  #searchInput, #sortSelect { width: 100%; min-height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); padding: 9px 11px; font-size: 16px; font-family: inherit; min-width: 0; }
+  #searchInput { padding-left: 34px; }
+  #sortSelect { font-size: 12.5px; font-weight: 600; }
+  @media (max-width: 430px) { .searchbar { grid-template-columns: 1fr; } }
+  .search-empty { text-align: center; color: var(--muted); background: var(--card); border: 1px dashed var(--line); border-radius: 14px; padding: 24px 14px; font-size: 13px; }
+
+  .lock-btn { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.28); border-radius: 10px; padding: 7px; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; cursor: pointer; flex: none; }
+  .lock-btn .ic { width: 15px; height: 15px; }
+  .lock-screen { position: fixed; inset: 0; z-index: 80; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 18px; }
+  .lock-screen[hidden] { display: none; }
+  .lock-card { width: 100%; max-width: 380px; background: var(--card); border-radius: 18px; padding: 22px 18px; box-shadow: var(--shadow); text-align: center; }
+  .lock-card h2 { margin: 8px 0 6px; font-size: 18px; }
+  .lock-card p { margin: 0 0 14px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+  .lock-card .field { text-align: left; }
+  .lock-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .lock-actions .btn { flex: 1 1 140px; min-height: 42px; }
+  .lock-error { display: none; margin: 8px 0 0; color: var(--danger); font-size: 12.5px; }
+  .lock-error.show { display: block; }
+
   #list { display: grid; gap: 12px; }
   @media (min-width: 720px) { #list { grid-template-columns: repeat(2, 1fr); align-items: start; } }
   .card { background: var(--card); border-radius: 14px; padding: 13px; box-shadow: var(--shadow); min-width: 0; }
@@ -103,9 +125,15 @@
   .loans { display: grid; gap: 8px; margin: 8px 0 4px; }
   .loan { border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; }
   .loan-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .loan-title-wrap { min-width: 0; display: flex; align-items: center; gap: 5px; flex: 1; }
   .loan-title { font-size: 12.5px; font-weight: 700; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .loan-edit { background: transparent; color: var(--muted); border: 0; padding: 4px; display: inline-flex; border-radius: 7px; cursor: pointer; flex: none; }
+  .loan-edit .ic { width: 13px; height: 13px; }
+  .loan-edit:active { background: var(--primary-soft); color: var(--primary-strong); }
+  .loan-paid-badge { font-size: 9.5px; font-weight: 700; color: var(--success-strong); background: var(--success-soft); border-radius: 999px; padding: 2px 7px; white-space: nowrap; flex: none; }
   .loan-bal { font-weight: 800; font-size: 13px; color: var(--primary-strong); white-space: nowrap; }
   .loan-sub { font-size: 11px; color: var(--muted); margin: 2px 0 7px; }
+  .loan-note { font-size: 11px; color: var(--muted); margin: 0 0 6px; line-height: 1.45; }
   .loan-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .due { display: inline-block; margin: 6px 0 0; font-size: 11px; background: var(--warning-bg); color: var(--warning-fg); padding: 3px 9px; border-radius: 8px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .due.is-vencido { background: var(--danger-soft, #FBEAEA); color: var(--danger); }
@@ -177,15 +205,36 @@
       <h1>Préstamos y abonos</h1>
       <p>Registro personal de lo que te deben · funciona sin conexión</p>
     </div>
-    <button id="themeBtn" class="theme-btn" type="button" title="Cambiar de tema" onclick="cycleTheme()">
-      <svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.2a6.8 6.8 0 1 0 4.5 12c-.5-.3-.8-.8-.8-1.4 0-.9.7-1.5 1.5-1.5H15a2.8 2.8 0 0 0 2.8-2.8c0-3.4-3.1-5.2-6.8-5.3z"/><circle cx="6.2" cy="7.2" r="1" fill="currentColor" stroke="none"/><circle cx="9.4" cy="5.4" r="1" fill="currentColor" stroke="none"/><circle cx="12.2" cy="7.6" r="1" fill="currentColor" stroke="none"/></svg>
-      <span class="theme-name">Azul</span>
-    </button>
+    <div class="card-head-tools">
+      <button id="lockBtn" class="lock-btn" type="button" title="Bloqueo con PIN" aria-label="Bloqueo con PIN" onclick="uiLockSettings()">
+        <svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.2" y="7.6" width="9.6" height="6.8" rx="1.6"/><path d="M6.4 7.6V5.8a2.6 2.6 0 0 1 5.2 0v1.8"/><circle cx="9" cy="11" r=".9" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button id="themeBtn" class="theme-btn" type="button" title="Cambiar de tema" onclick="cycleTheme()">
+        <svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.2a6.8 6.8 0 1 0 4.5 12c-.5-.3-.8-.8-.8-1.4 0-.9.7-1.5 1.5-1.5H15a2.8 2.8 0 0 0 2.8-2.8c0-3.4-3.1-5.2-6.8-5.3z"/><circle cx="6.2" cy="7.2" r="1" fill="currentColor" stroke="none"/><circle cx="9.4" cy="5.4" r="1" fill="currentColor" stroke="none"/><circle cx="12.2" cy="7.6" r="1" fill="currentColor" stroke="none"/></svg>
+        <span class="theme-name">Azul</span>
+      </button>
+    </div>
   </div>
 </header>
 
 <main class="wrap">
   <section class="totals" id="totals"></section>
+
+  <div class="searchbar">
+    <div class="search-wrap">
+      <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="5"/><path d="M12 12l3.4 3.4"/></svg>
+      <input id="searchInput" type="search" inputmode="search" autocomplete="off" placeholder="Buscar persona, teléfono o préstamo" aria-label="Buscar deudores">
+    </div>
+    <select id="sortSelect" aria-label="Ordenar o filtrar deudores">
+      <option value="urgencia">Por urgencia</option>
+      <option value="saldo-desc">Mayor saldo</option>
+      <option value="saldo-asc">Menor saldo</option>
+      <option value="nombre">Nombre A–Z</option>
+      <option value="vencidos">Vencidos</option>
+      <option value="proximos">Por vencer</option>
+      <option value="pagados">Pagados</option>
+    </select>
+  </div>
 
   <div class="toolbar">
     <button class="btn btn-primary" type="button" title="Agregar nuevo deudor" onclick="uiNewDebtor()"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9 4v10M4 9h10"/></svg><span>Nuevo</span></button>
@@ -206,24 +255,42 @@
   <div class="modal-panel" id="modalPanel"></div>
 </div>
 
+<div class="lock-screen" id="lockScreen" hidden>
+  <div class="lock-card">
+    <svg width="34" height="34" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary)"><rect x="4.2" y="7.6" width="9.6" height="6.8" rx="1.6"/><path d="M6.4 7.6V5.8a2.6 2.6 0 0 1 5.2 0v1.8"/><circle cx="9" cy="11" r=".9" fill="currentColor" stroke="none"/></svg>
+    <h2>Registro bloqueado</h2>
+    <p>Ingresa tu PIN para ver los préstamos.</p>
+    <div class="field"><label>PIN</label><input type="password" id="lockPin" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••"></div>
+    <p id="lockError" class="lock-error">PIN incorrecto. Inténtalo de nuevo.</p>
+    <div class="lock-actions">
+      <button class="btn btn-primary" type="button" onclick="unlockApp()">Desbloquear</button>
+    </div>
+  </div>
+</div>
+
 <script>
 "use strict";
 
 /* ===================== Estado y migración ===================== */
 const STORE_KEY = "prestamos_pwa_v3";
 const OLD_STORE_KEYS = ["prestamos_pwa_v2", "prestamos_pwa_v1"];
+const PIN_KEY = "prestamos_pin_v1";
+const PIN_SESSION = "prestamos_unlocked";
 let state = { debtors: [] };
+let searchQuery = "";
+let sortMode = "urgencia";
 
 function loanBalance(l) { return (Number(l.principal) || 0) - (Number(l.paid) || 0); }
 function debtorBalance(d) { return d.loans.reduce((sum, l) => sum + loanBalance(l), 0); }
 function debtorPaid(d) { return d.loans.reduce((sum, l) => sum + (Number(l.paid) || 0), 0); }
 
-function makeLoan(title, principal, date, label) {
+function makeLoan(title, principal, date, label, note) {
   return {
     id: uid(),
     title: title || "Préstamo",
     principal: Number(principal) || 0,
     paid: 0,
+    note: String(note || "").trim(),
     movements: [{ date: date || today(), label: label || title || "Préstamo inicial", kind: "prestamo", amount: Number(principal) || 0, balance: Number(principal) || 0 }]
   };
 }
@@ -235,6 +302,7 @@ function normalizeDebtor(d) {
       title: l.title || "Préstamo",
       principal: Number(l.principal) || 0,
       paid: Number(l.paid) || 0,
+      note: String(l.note || "").trim(),
       movements: Array.isArray(l.movements) ? l.movements.map((m) => ({ ...m })) : []
     }));
   } else {
@@ -311,7 +379,8 @@ function dueStatus(d) {
   if (!d.due) return { kind: "none" };
   const diff = diffDays(d.due);
   if (diff === null) return { kind: "text", label: d.due };
-  if (balance <= 0) return { kind: "pagado", label: "Pagado" };
+  if (balance === 0) return { kind: "pagado", label: "Pagado" };
+  if (balance < 0) return { kind: "al-dia", label: "Con saldo a favor" };
   if (diff < 0) return { kind: "vencido", label: "Vencido hace " + Math.abs(diff) + (Math.abs(diff) === 1 ? " día" : " días") };
   if (diff <= 7) return { kind: "proximo", label: diff === 0 ? "Vence hoy" : "Vence en " + diff + (diff === 1 ? " día" : " días") };
   return { kind: "al-dia", label: "Pago: " + fmtDueDate(d.due) };
@@ -323,6 +392,128 @@ function findLoan(loanId) {
     if (l) return { d, l };
   }
   return null;
+}
+
+/* ===================== Bloqueo con PIN local ===================== */
+function hasPin() { return Boolean(localStorage.getItem(PIN_KEY)); }
+function unlockedThisSession() { return sessionStorage.getItem(PIN_SESSION) === "1"; }
+async function hashPin(pin) {
+  const text = "prestamos-pwa::" + String(pin);
+  try {
+    if (window.crypto && crypto.subtle) {
+      const data = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(data)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+  } catch (e) { /* se usará el respaldo local */ }
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
+  return "fallback-" + h.toString(16);
+}
+function showLockScreen() {
+  $("#lockScreen").hidden = false;
+  const pin = $("#lockPin");
+  if (pin) { pin.value = ""; }
+  const err = $("#lockError");
+  if (err) err.classList.remove("show");
+  setTimeout(() => pin && pin.focus(), 80);
+}
+function hideLockScreen() { $("#lockScreen").hidden = true; }
+async function unlockApp() {
+  const input = $("#lockPin");
+  const pin = (input ? input.value : "").trim();
+  const err = $("#lockError");
+  if (!pin) { err && err.classList.add("show"); return; }
+  const hash = await hashPin(pin);
+  if (localStorage.getItem(PIN_KEY) === hash) {
+    try { sessionStorage.setItem(PIN_SESSION, "1"); } catch (e) {}
+    hideLockScreen();
+    render();
+  } else {
+    err && err.classList.add("show");
+    if (input) { input.value = ""; input.focus(); }
+  }
+}
+function lockNow() {
+  try { sessionStorage.removeItem(PIN_SESSION); } catch (e) {}
+  closeModal();
+  showLockScreen();
+}
+async function uiLockSettings() {
+  if (!hasPin()) {
+    openModal(
+      "<h2>Activar bloqueo con PIN</h2>" +
+      '<p class="hint-small">El PIN oculta el registro al abrir la app en este dispositivo. Los datos siguen guardándose localmente; no es una cuenta en la nube.</p>' +
+      '<div class="field"><label>Nuevo PIN (mínimo 4 dígitos)</label><input type="password" id="pinA" inputmode="numeric" autocomplete="new-password" maxlength="12" placeholder="••••"></div>' +
+      '<div class="field"><label>Confirmar PIN</label><input type="password" id="pinB" inputmode="numeric" autocomplete="new-password" maxlength="12" placeholder="••••"></div>' +
+      '<div class="modal-actions">' +
+        '<button class="btn btn-ghost" type="button" onclick="closeModal()">' + ic("cancel") + "<span>Cancelar</span></button>" +
+        '<button class="btn btn-primary" type="button" onclick="saveSetupPin()">' + ic("save") + "<span>Activar</span></button>" +
+      "</div>"
+    );
+    return;
+  }
+  openModal(
+    "<h2>Bloqueo con PIN activo</h2>" +
+    '<p class="hint-small">Puedes bloquear ahora, cambiar el PIN o quitar el bloqueo. Al cerrar la app y volver a abrirla, el registro pedirá el PIN si la sesión expira.</p>' +
+    '<div class="modal-actions">' +
+      '<button class="btn btn-primary" type="button" onclick="lockNow()">Bloquear ahora</button>' +
+      '<button class="btn btn-ghost" type="button" onclick="uiChangePin()">Cambiar PIN</button>' +
+      '<button class="btn btn-ghost" type="button" onclick="uiDisablePin()">Quitar PIN</button>' +
+    "</div>"
+  );
+}
+async function saveSetupPin() {
+  const a = $("#pinA"), b = $("#pinB");
+  const pinA = a ? a.value.trim() : "", pinB = b ? b.value.trim() : "";
+  if (pinA.length < 4) { modalError("El PIN debe tener al menos 4 caracteres."); a?.focus(); return; }
+  if (pinA !== pinB) { modalError("Los dos PIN no coinciden."); b?.focus(); return; }
+  localStorage.setItem(PIN_KEY, await hashPin(pinA));
+  try { sessionStorage.setItem(PIN_SESSION, "1"); } catch (e) {}
+  closeModal(); render();
+  alert("Bloqueo activado. Usa el candado para bloquear la app cuando lo desees.");
+}
+function uiChangePin() {
+  openModal(
+    "<h2>Cambiar PIN</h2>" +
+    '<div class="field"><label>PIN actual</label><input type="password" id="oldPin" inputmode="numeric" autocomplete="current-password" maxlength="12"></div>' +
+    '<div class="field"><label>Nuevo PIN (mínimo 4 caracteres)</label><input type="password" id="pinA" inputmode="numeric" autocomplete="new-password" maxlength="12"></div>' +
+    '<div class="field"><label>Confirmar nuevo PIN</label><input type="password" id="pinB" inputmode="numeric" autocomplete="new-password" maxlength="12"></div>' +
+    '<div class="modal-actions">' +
+      '<button class="btn btn-ghost" type="button" onclick="uiLockSettings()">Volver</button>' +
+      '<button class="btn btn-primary" type="button" onclick="saveChangePin()">Guardar cambio</button>' +
+    "</div>"
+  );
+}
+async function saveChangePin() {
+  const oldEl = $("#oldPin"), a = $("#pinA"), b = $("#pinB");
+  const oldPin = oldEl ? oldEl.value.trim() : "";
+  const pinA = a ? a.value.trim() : "", pinB = b ? b.value.trim() : "";
+  if (localStorage.getItem(PIN_KEY) !== await hashPin(oldPin)) { modalError("El PIN actual no es correcto."); oldEl?.focus(); return; }
+  if (pinA.length < 4) { modalError("El nuevo PIN debe tener al menos 4 caracteres."); a?.focus(); return; }
+  if (pinA !== pinB) { modalError("Los dos PIN nuevos no coinciden."); b?.focus(); return; }
+  localStorage.setItem(PIN_KEY, await hashPin(pinA));
+  closeModal(); render();
+  alert("PIN actualizado.");
+}
+function uiDisablePin() {
+  openModal(
+    "<h2>Quitar bloqueo</h2>" +
+    '<div class="field"><label>PIN actual</label><input type="password" id="oldPin" inputmode="numeric" autocomplete="current-password" maxlength="12"></div>' +
+    '<p class="hint-small">Después de quitarlo, la app abrirá directamente sin contraseña.</p>' +
+    '<div class="modal-actions">' +
+      '<button class="btn btn-ghost" type="button" onclick="uiLockSettings()">Volver</button>' +
+      '<button class="btn btn-primary" type="button" onclick="saveDisablePin()">Quitar PIN</button>' +
+    "</div>"
+  );
+}
+async function saveDisablePin() {
+  const oldEl = $("#oldPin");
+  const oldPin = oldEl ? oldEl.value.trim() : "";
+  if (localStorage.getItem(PIN_KEY) !== await hashPin(oldPin)) { modalError("El PIN actual no es correcto."); oldEl?.focus(); return; }
+  localStorage.removeItem(PIN_KEY);
+  try { sessionStorage.removeItem(PIN_SESSION); } catch (e) {}
+  closeModal(); render();
+  alert("Bloqueo desactivado.");
 }
 
 /* ===================== Temas ===================== */
@@ -359,13 +550,54 @@ function render() {
   ].join("");
 
   const list = $("#list");
+  const visible = visibleDebtors();
   if (!state.debtors.length) {
     list.innerHTML = '<p class="empty">Aún no hay préstamos registrados.<br>Usa el botón <strong>Nuevo</strong> para empezar tu registro.</p>';
     return;
   }
+  if (!visible.length) {
+    list.innerHTML = '<p class="search-empty">No encontré deudores con esa búsqueda o filtro.</p>';
+    return;
+  }
+  list.innerHTML = visible.map((x) => cardHTML(x.d)).join("");
+}
+
+function visibleDebtors() {
   const rank = (kind) => ({ vencido: 0, proximo: 1, "al-dia": 2, pagado: 3, none: 4, text: 4 }[kind] ?? 4);
-  const ordered = [...state.debtors].sort((a, b) => rank(dueStatus(a).kind) - rank(dueStatus(b).kind));
-  list.innerHTML = ordered.map(cardHTML).join("");
+  const q = searchQuery.trim().toLowerCase();
+  let items = state.debtors.map((d) => ({ d, status: dueStatus(d), balance: debtorBalance(d) }));
+  if (q) {
+    items = items.filter(({ d }) => {
+      const haystack = [
+        d.name, d.phone, d.note,
+        ...d.loans.flatMap((l) => [l.title, l.note, fmtMoney(d, loanBalance(l)), ...l.movements.map((m) => m.label || "")])
+      ].join(" ").toLowerCase();
+      return haystack.includes(q);
+    });
+  }
+  switch (sortMode) {
+    case "saldo-desc":
+      items.sort((a, b) => b.balance - a.balance || rank(a.status.kind) - rank(b.status.kind));
+      break;
+    case "saldo-asc":
+      items.sort((a, b) => a.balance - b.balance || rank(a.status.kind) - rank(b.status.kind));
+      break;
+    case "nombre":
+      items.sort((a, b) => a.d.name.localeCompare(b.d.name, "es"));
+      break;
+    case "vencidos":
+      items = items.filter((x) => x.status.kind === "vencido").sort((a, b) => b.balance - a.balance);
+      break;
+    case "proximos":
+      items = items.filter((x) => x.status.kind === "proximo").sort((a, b) => rank(a.status.kind) - rank(b.status.kind) || b.balance - a.balance);
+      break;
+    case "pagados":
+      items = items.filter((x) => x.status.kind === "pagado" || x.balance === 0).sort((a, b) => a.d.name.localeCompare(b.d.name, "es"));
+      break;
+    default:
+      items.sort((a, b) => rank(a.status.kind) - rank(b.status.kind) || b.balance - a.balance);
+  }
+  return items;
 }
 
 function cardHTML(d) {
@@ -377,18 +609,23 @@ function cardHTML(d) {
   const waButton = d.phone
     ? '<button class="btn btn-sm btn-wa" type="button" title="Preparar mensaje y PDF de WhatsApp" onclick="uiWhatsappDebtor(\'' + d.id + '\')">' + ic("wa") + "<span>WhatsApp</span></button>"
     : "";
-  const loansHTML = d.loans.map((l) => (
-    '<div class="loan">' +
-      '<div class="loan-head"><span class="loan-title">' + esc(l.title) + '</span><span class="loan-bal">' + fmtMoney(d, loanBalance(l)) + '</span></div>' +
-      '<div class="loan-sub">Prestado ' + fmtMoney(d, l.principal) + " · Abonos " + fmtMoney(d, l.paid || 0) + "</div>" +
-      '<div class="loan-actions">' +
-        '<button class="btn btn-sm btn-abono" type="button" title="Abonar a este préstamo" onclick="uiAbono(\'' + l.id + '\')">' + ic("in") + "<span>Abono</span></button>" +
-        '<button class="btn btn-sm btn-prestamo" type="button" title="Agregar más dinero a este mismo préstamo" onclick="uiIncrease(\'' + l.id + '\')">' + ic("out") + "<span>Aumentar</span></button>" +
-        '<button class="btn btn-sm btn-mov" type="button" title="Historial y PDF de este préstamo" onclick="uiMovements(\'' + l.id + '\')">' + ic("history") + "<span>Historial</span></button>" +
-        '<button class="btn btn-sm loan-del" type="button" title="Eliminar este préstamo" aria-label="Eliminar préstamo" onclick="removeLoan(\'' + l.id + '\')">' + ic("trash") + "</button>" +
-      "</div>" +
-    "</div>"
-  )).join("");
+  const loansHTML = d.loans.map((l) => {
+    const paidBadge = loanBalance(l) === 0 ? '<span class="loan-paid-badge">Pagado</span>' : "";
+    const loanNote = l.note ? '<p class="loan-note">' + esc(l.note) + "</p>" : "";
+    return (
+      '<div class="loan">' +
+        '<div class="loan-head"><span class="loan-title-wrap"><button class="loan-edit" type="button" title="Editar nombre y nota de este préstamo" aria-label="Editar préstamo" onclick="uiEditLoan(\'' + l.id + '\')">' + ic("pencil") + "</button><span class=\"loan-title\">" + esc(l.title) + '</span></span>' + paidBadge + '<span class="loan-bal">' + fmtMoney(d, loanBalance(l)) + '</span></div>' +
+        '<div class="loan-sub">Prestado ' + fmtMoney(d, l.principal) + " · Abonos " + fmtMoney(d, l.paid || 0) + "</div>" +
+        loanNote +
+        '<div class="loan-actions">' +
+          '<button class="btn btn-sm btn-abono" type="button" title="Abonar a este préstamo" onclick="uiAbono(\'' + l.id + '\')">' + ic("in") + "<span>Abono</span></button>" +
+          '<button class="btn btn-sm btn-prestamo" type="button" title="Agregar más dinero a este mismo préstamo" onclick="uiIncrease(\'' + l.id + '\')">' + ic("out") + "<span>Aumentar</span></button>" +
+          '<button class="btn btn-sm btn-mov" type="button" title="Historial y PDF de este préstamo" onclick="uiMovements(\'' + l.id + '\')">' + ic("history") + "<span>Historial</span></button>" +
+          '<button class="btn btn-sm loan-del" type="button" title="Eliminar este préstamo" aria-label="Eliminar préstamo" onclick="removeLoan(\'' + l.id + '\')">' + ic("trash") + "</button>" +
+        "</div>" +
+      "</div>"
+    );
+  }).join("");
 
   return (
     '<article class="card">' +
@@ -674,7 +911,37 @@ function saveNewLoan(debtorId) {
   const date = validDate($("#nlFecha").value);
   const note = $("#nlNota").value.trim();
   const title = $("#nlTitle").value.trim() || ("Préstamo " + (d.loans.length + 1));
-  d.loans.push(makeLoan(title, amount, date, note || title));
+  d.loans.push(makeLoan(title, amount, date, note || title, note));
+  save(); closeModal(); render();
+}
+
+/* ===================== Editar un préstamo aparte ===================== */
+function uiEditLoan(loanId) {
+  const found = findLoan(loanId);
+  if (!found) return;
+  const { d, l } = found;
+  openModal(
+    "<h2>Editar préstamo · " + esc(d.name) + "</h2>" +
+    '<div class="field"><label>Nombre del préstamo</label><input type="text" id="elTitle" maxlength="60" value="' + esc(l.title) + '" placeholder="Ej. Préstamo familiar"></div>' +
+    '<div class="field"><label>Nota de este préstamo (opcional)</label><textarea id="elNote" placeholder="Detalle de esta obligación">' + esc(l.note || "") + "</textarea></div>" +
+    '<p class="hint-small">El monto histórico no se edita aquí: usa <strong>Abono</strong> para pagos o <strong>Aumentar</strong> para sumar nuevo dinero.</p>' +
+    '<div class="modal-actions">' +
+      '<button class="btn btn-ghost" type="button" onclick="closeModal()">' + ic("cancel") + "<span>Cancelar</span></button>" +
+      '<button class="btn btn-primary" type="button" onclick="saveEditLoan(\'' + l.id + '\')">' + ic("save") + "<span>Guardar préstamo</span></button>" +
+    "</div>"
+  );
+}
+function saveEditLoan(loanId) {
+  const found = findLoan(loanId);
+  const titleEl = $("#elTitle");
+  const title = titleEl ? titleEl.value.trim() : "";
+  if (!found || !title) {
+    modalError("Escribe un nombre para este préstamo.");
+    titleEl?.focus();
+    return;
+  }
+  found.l.title = title;
+  found.l.note = $("#elNote").value.trim();
   save(); closeModal(); render();
 }
 
@@ -708,10 +975,16 @@ function saveAbono(loanId) {
   const date = validDate($("#abFecha").value);
   const note = $("#abNota").value.trim();
   const lastBal = l.movements.length ? l.movements[l.movements.length - 1].balance : loanBalance(l);
+  const remaining = Number(lastBal) || 0;
+  if (amount > remaining + 0.0001) {
+    const excess = amount - remaining;
+    if (!confirm("Este abono excede el saldo pendiente por " + fmtMoney(d, excess) + ". ¿Deseas guardarlo de todos modos? El préstamo quedará en negativo.")) return;
+  }
   l.paid = (Number(l.paid) || 0) + amount;
-  const newBal = lastBal - amount;
-  l.movements.push({ date, label: note || "Pago", kind: "abono", amount, balance: newBal });
+  const newBal = remaining - amount;
+  l.movements.push({ date, label: note || (newBal === 0 ? "Pago liquidado" : "Pago"), kind: "abono", amount, balance: newBal });
   save(); closeModal(); render();
+  if (newBal === 0) alert("Préstamo liquidado: su saldo quedó en cero.");
 }
 
 /* ===================== Aumento sobre el mismo préstamo ===================== */
@@ -849,6 +1122,7 @@ function buildDebtorPDF(d) {
     doc.setFontSize(9); doc.setFont("helvetica", "normal"); doc.setTextColor(70, 85, 110);
     doc.text("Prestado " + fmtMoney(d, l.principal) + " · Abonos " + fmtMoney(d, l.paid || 0) + " · Saldo " + fmtMoney(d, loanBalance(l)), margin, y);
     y += 6;
+    if (l.note) { doc.text("Nota: " + l.note, margin, y); y += 5.5; }
 
     doc.setFillColor(68, 114, 196); doc.setTextColor(255, 255, 255); doc.setFontSize(9); doc.setFont("helvetica", "bold");
     doc.rect(margin, y - 3.5, contentW, 6.5, "F");
@@ -1052,9 +1326,9 @@ async function exportExcel() {
   resumen.push(["Total pendiente USD", "", "", "", usdTot]);
   resumen.push(["Total pendiente CRC", "", "", "", crcTot]);
 
-  const prestamos = [["Persona", "Préstamo", "Monto prestado", "Abonos", "Saldo"]];
+  const prestamos = [["Persona", "Préstamo", "Monto prestado", "Abonos", "Saldo", "Nota"]];
   state.debtors.forEach((d) => {
-    d.loans.forEach((l) => prestamos.push([d.name, l.title, l.principal, l.paid || 0, loanBalance(l)]));
+    d.loans.forEach((l) => prestamos.push([d.name, l.title, l.principal, l.paid || 0, loanBalance(l), l.note || ""]));
   });
 
   const movimientos = [["Persona", "Préstamo", "Fecha", "Concepto", "Tipo", "Monto", "Saldo"]];
@@ -1071,7 +1345,7 @@ async function exportExcel() {
   ws1["!cols"] = [{ wch: 16 }, { wch: 8 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 42 }];
   XLSX.utils.book_append_sheet(wb, ws1, "Resumen");
   const ws2 = XLSX.utils.aoa_to_sheet(prestamos);
-  ws2["!cols"] = [{ wch: 16 }, { wch: 24 }, { wch: 16 }, { wch: 14 }, { wch: 14 }];
+  ws2["!cols"] = [{ wch: 16 }, { wch: 24 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 34 }];
   XLSX.utils.book_append_sheet(wb, ws2, "Prestamos");
   const ws3 = XLSX.utils.aoa_to_sheet(movimientos);
   ws3["!cols"] = [{ wch: 16 }, { wch: 22 }, { wch: 10 }, { wch: 34 }, { wch: 10 }, { wch: 14 }, { wch: 14 }];
@@ -1106,7 +1380,23 @@ if ("serviceWorker" in navigator) {
 
 applyTheme(localStorage.getItem("prestamos_theme") || "default");
 load();
-render();
+if (hasPin() && !unlockedThisSession()) showLockScreen();
+else render();
+
+const searchInput = $("#searchInput");
+if (searchInput) searchInput.addEventListener("input", (event) => {
+  searchQuery = event.target.value || "";
+  render();
+});
+const sortSelect = $("#sortSelect");
+if (sortSelect) sortSelect.addEventListener("change", (event) => {
+  sortMode = event.target.value || "urgencia";
+  render();
+});
+const lockPin = $("#lockPin");
+if (lockPin) lockPin.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") unlockApp();
+});
 </script>
 </body>
 </html>
