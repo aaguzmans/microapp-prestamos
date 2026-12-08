@@ -65,3 +65,5 @@ git push -u origin main
   tabla de ese segmento para enviarla por WhatsApp o descargarla manualmente.
 - El botón de colores de la barra superior cambia entre Azul, Océano, Atardecer y Noche; la
   paleta elegida se guarda en el dispositivo.
+- Los modales se ajustan a la pantalla sin zoom horizontal; los errores de monto se muestran en
+  línea y los botones de guardado quedan accesibles al pie del panel.

@@ -17,7 +17,7 @@
     --primary: #4472C4; --primary-strong: #1F4E8C; --primary-soft: #EAF0FA;
     --success: #2E9E6B; --success-strong: #0F7A4D; --success-soft: #E6F6EE;
     --bg: #F4F7FB; --card: #FFFFFF; --ink: #1F2937; --muted: #64748B; --line: #E5ECF6;
-    --danger: #B23B3B; --warning-bg: #FFF2CC; --warning-fg: #8A6D00;
+    --danger: #B23B3B; --danger-soft: #FBEAEA; --warning-bg: #FFF2CC; --warning-fg: #8A6D00;
     --shadow: 0 1px 4px rgba(30, 60, 120, .08);
   }
   [data-theme="ocean"] {
@@ -38,7 +38,7 @@
     --primary: #6D9BF5; --primary-strong: #9DBEFB; --primary-soft: rgba(109, 155, 245, .16);
     --success: #34C98E; --success-strong: #5FE0AB; --success-soft: rgba(52, 201, 142, .16);
     --bg: #121826; --card: #1E2740; --ink: #E7ECF6; --muted: #9AA7C0; --line: #2C3854;
-    --danger: #F27D7D; --warning-bg: rgba(255, 213, 79, .16); --warning-fg: #F3CF6B;
+    --danger: #F27D7D; --danger-soft: rgba(242, 125, 125, .15); --warning-bg: rgba(255, 213, 79, .16); --warning-fg: #F3CF6B;
     --shadow: 0 1px 4px rgba(0, 0, 0, .35);
   }
   * { box-sizing: border-box; }
@@ -50,7 +50,10 @@
     transition: background-color .25s ease, color .25s ease;
   }
   button, input, select, textarea { touch-action: manipulation; font-family: inherit; }
-  button svg { display: block; }
+  button svg, .btn svg, .theme-btn svg { pointer-events: none; }
+  button { -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { max-width: 100%; overflow-x: hidden; }
+  body { overflow-x: hidden; }
   .topbar { position: sticky; top: 0; z-index: 20; background: var(--primary); color: #fff; padding: 12px 14px; box-shadow: 0 2px 8px rgba(30, 60, 120, .18); }
   .topbar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .topbar-titles { min-width: 0; }
@@ -110,18 +113,23 @@
   .loan-del { margin-left: auto; background: transparent; color: var(--danger); border: 0; padding: 5px 7px; }
 
   .modal[hidden] { display: none; }
-  .modal { position: fixed; inset: 0; background: rgba(20, 35, 60, .48); display: flex; align-items: flex-end; justify-content: center; z-index: 30; }
-  @media (min-width: 560px) { .modal { align-items: center; } }
-  .modal-panel { background: var(--card); color: var(--ink); width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 16px; max-height: 88vh; max-height: min(88dvh, 840px); overflow-y: auto; overscroll-behavior: contain; }
-  @media (min-width: 560px) { .modal-panel { border-radius: 18px; } }
+  .modal { position: fixed; inset: 0; background: rgba(20, 35, 60, .48); display: flex; align-items: flex-end; justify-content: center; z-index: 30; overflow: hidden; padding: 0; }
+  @media (min-width: 560px) { .modal { align-items: center; padding: 18px; } }
+  .modal-panel { background: var(--card); color: var(--ink); width: 100%; max-width: 520px; max-width: min(520px, 100vw); border-radius: 18px 18px 0 0; padding: 14px 14px calc(16px + env(safe-area-inset-bottom)); max-height: 88vh; max-height: min(88dvh, 840px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  @media (min-width: 560px) { .modal-panel { border-radius: 18px; padding: 18px; } }
   .modal-panel h2 { margin: 0 0 12px; font-size: 15.5px; }
-  .field { margin-bottom: 10px; }
+  .field { margin-bottom: 10px; min-width: 0; }
   .field label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
-  .field input, .field select, .field textarea { width: 100%; padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; font-size: 16px; font-family: inherit; background: var(--card); color: var(--ink); min-width: 0; }
+  .field input, .field select, .field textarea { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; font-size: 16px; font-family: inherit; background: var(--card); color: var(--ink); min-height: 42px; }
+  .field input[type="date"], .field select { min-height: 42px; }
+  .field input[type="date"] { -webkit-appearance: none; appearance: none; display: block; }
+  .field input[type="date"]::-webkit-date-and-time-value { text-align: left; }
   @media (min-width: 560px) { .field input, .field select, .field textarea { font-size: 14px; } }
-  .field textarea { resize: vertical; min-height: 52px; }
-  .modal-actions { display: flex; gap: 8px; margin-top: 12px; }
-  .modal-actions .btn { flex: 1; }
+  .field textarea { resize: vertical; min-height: 56px; }
+  .form-error { display: none; margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: var(--danger-soft, #FBEAEA); color: var(--danger); font-size: 12.5px; line-height: 1.45; }
+  .form-error.show { display: block; }
+  .modal-actions { position: sticky; bottom: 0; background: var(--card); display: flex; gap: 8px; margin-top: 12px; padding: 10px 0 calc(2px + env(safe-area-inset-bottom)); z-index: 2; }
+  .modal-actions .btn { flex: 1; min-height: 42px; }
 
   .hist-sum { background: var(--primary-soft); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; font-size: 12.5px; }
   .hist-sum .hrow, .hist-totals .hrow { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
@@ -341,21 +349,59 @@ function cardHTML(d) {
 }
 
 /* ===================== Modal genérico (sin zoom y ajustado) ===================== */
+let modalToken = 0;
+function parseAmount(raw) {
+  const text = String(raw ?? "").trim().replace(/\s/g, "");
+  if (!text) return NaN;
+  const negative = text.startsWith("-");
+  let value = text.replace(/[^\d.,]/g, "");
+  const lastComma = value.lastIndexOf(",");
+  const lastDot = value.lastIndexOf(".");
+  if (lastComma > -1 && lastDot > -1) {
+    if (lastComma > lastDot) value = value.replace(/\./g, "").replace(",", ".");
+    else value = value.replace(/,/g, "");
+  } else if (lastComma > -1) {
+    value = value.length - lastComma - 1 <= 2 ? value.replace(",", ".") : value.replace(/,/g, "");
+  } else if (lastDot > -1) {
+    value = value.length - lastDot - 1 === 3 ? value.replace(/\./g, "") : value;
+  }
+  const n = parseFloat(value);
+  if (!Number.isFinite(n)) return NaN;
+  return negative ? -n : n;
+}
+function clearModalError() {
+  const el = $("#modalError");
+  if (el) el.classList.remove("show");
+}
+function modalError(message) {
+  const el = $("#modalError");
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add("show");
+}
 function openModal(html) {
-  $("#modalPanel").innerHTML = html;
+  const token = ++modalToken;
+  clearModalError();
+  $("#modalPanel").innerHTML = '<div id="modalError" class="form-error" role="alert"></div>' + html;
   $("#modal").hidden = false;
   document.body.style.overflow = "hidden";
-  setTimeout(() => {
-    const field = $("#modalPanel input, #modalPanel select, #modalPanel textarea");
-    if (field) field.focus();
-  }, 60);
+  if (window.innerWidth >= 560) {
+    setTimeout(() => {
+      if (token !== modalToken) return;
+      const field = $("#modalPanel input, #modalPanel select, #modalPanel textarea");
+      if (field) field.focus();
+    }, 60);
+  }
 }
 function closeModal() {
+  modalToken += 1;
+  if (document.activeElement && typeof document.activeElement.blur === "function") document.activeElement.blur();
   $("#modal").hidden = true;
   $("#modalPanel").innerHTML = "";
   document.body.style.overflow = "";
 }
-$("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
+$("#modalPanel").addEventListener("input", clearModalError);
+$("#modal").addEventListener("click", (e) => { if (e.target === $("#modal")) closeModal(); });
 
 /* ===================== Nuevo deudor ===================== */
 function uiNewDebtor() {
@@ -374,9 +420,15 @@ function uiNewDebtor() {
   );
 }
 function saveDebtor() {
-  const name = $("#ndName").value.trim();
-  const principal = parseFloat($("#ndPrincipal").value);
-  if (!name || !(principal > 0)) { alert("Completa el nombre y el monto del préstamo."); return; }
+  const nameEl = $("#ndName");
+  const amountEl = $("#ndPrincipal");
+  const name = nameEl ? nameEl.value.trim() : "";
+  const principal = parseAmount(amountEl ? amountEl.value : "");
+  if (!name || !(principal > 0)) {
+    modalError(!name ? "Escribe el nombre de la persona." : "Ingresa un préstamo inicial mayor a 0.");
+    (!name ? nameEl : amountEl)?.focus();
+    return;
+  }
   const d = {
     id: uid(),
     name: name,
@@ -406,11 +458,21 @@ function uiNewLoan(debtorId) {
     "</div>"
   );
 }
+function validDate(value) {
+  const date = String(value || "").trim();
+  if (!date) return today();
+  return Number.isNaN(new Date(date).getTime()) ? today() : date;
+}
 function saveNewLoan(debtorId) {
   const d = state.debtors.find((x) => x.id === debtorId);
-  const amount = parseFloat($("#nlMonto").value);
-  if (!d || !(amount > 0)) { alert("Ingresa un monto mayor a 0."); return; }
-  const date = $("#nlFecha").value || today();
+  const amountEl = $("#nlMonto");
+  const amount = parseAmount(amountEl ? amountEl.value : "");
+  if (!d || !(amount > 0)) {
+    modalError("Ingresa un monto mayor a 0 para este préstamo.");
+    amountEl?.focus();
+    return;
+  }
+  const date = validDate($("#nlFecha").value);
   const note = $("#nlNota").value.trim();
   const title = $("#nlTitle").value.trim() || ("Préstamo " + (d.loans.length + 1));
   d.loans.push(makeLoan(title, amount, date, note || title));
@@ -436,10 +498,15 @@ function uiAbono(loanId) {
 }
 function saveAbono(loanId) {
   const found = findLoan(loanId);
-  const amount = parseFloat($("#abMonto").value);
-  if (!found || !(amount > 0)) { alert("Ingresa un monto mayor a 0."); return; }
+  const amountEl = $("#abMonto");
+  const amount = parseAmount(amountEl ? amountEl.value : "");
+  if (!found || !(amount > 0)) {
+    modalError("Ingresa un monto de abono mayor a 0.");
+    amountEl?.focus();
+    return;
+  }
   const { d, l } = found;
-  const date = $("#abFecha").value || today();
+  const date = validDate($("#abFecha").value);
   const note = $("#abNota").value.trim();
   const lastBal = l.movements.length ? l.movements[l.movements.length - 1].balance : loanBalance(l);
   l.paid = (Number(l.paid) || 0) + amount;
@@ -467,10 +534,15 @@ function uiIncrease(loanId) {
 }
 function saveIncrease(loanId) {
   const found = findLoan(loanId);
-  const amount = parseFloat($("#icMonto").value);
-  if (!found || !(amount > 0)) { alert("Ingresa un monto mayor a 0."); return; }
+  const amountEl = $("#icMonto");
+  const amount = parseAmount(amountEl ? amountEl.value : "");
+  if (!found || !(amount > 0)) {
+    modalError("Ingresa un monto de aumento mayor a 0.");
+    amountEl?.focus();
+    return;
+  }
   const { d, l } = found;
-  const date = $("#icFecha").value || today();
+  const date = validDate($("#icFecha").value);
   const note = $("#icNota").value.trim();
   const lastBal = l.movements.length ? l.movements[l.movements.length - 1].balance : loanBalance(l);
   l.principal = (Number(l.principal) || 0) + amount;

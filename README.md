@@ -144,7 +144,7 @@ Detalles del guardado:
 ### 1.8 Modo offline e instalación (PWA)
 
 - `manifest.webmanifest` define nombre, colores, orientación vertical e íconos de 192 y 512 px.
-- `sw.js` (service worker, caché `prestamos-pwa-v5`) guarda la página, el manifest, los íconos
+- `sw.js` (service worker, caché `prestamos-pwa-v6`) guarda la página, el manifest, los íconos
   y las dos librerías de CDN (Excel y PDF); la primera visita con conexión queda disponible sin
   conexión.
 - Instalación: en Chrome/Android, menú **⋮ → Agregar a pantalla de inicio**; en iOS Safari,
@@ -160,6 +160,10 @@ Detalles del guardado:
 - Los campos de captura usan `font-size: 16px` en móvil para que el navegador no acerque la
   pantalla al escribir; el panel queda con altura máxima y desplazamiento interno, y el fondo
   se bloquea mientras está abierto.
+- Los campos de fecha ocupan el ancho disponible y no provocan desplazamiento horizontal; los
+  botones de acción quedan fijos al pie del panel con altura táctil de 42 px.
+- Los errores de validación se muestran dentro del modal; el monto acepta punto y coma como
+  separadores comunes (por ejemplo `10.000`, `10,000` o `1.250,50`).
 - Los botones combinan icono y etiqueta corta; las eliminaciones usan solo la papelera. El modal
   es hoja inferior en móvil y centrado en pantallas grandes.
 - En pantallas de al menos 720 px las tarjetas pasan a dos columnas; en móvil se apilan.
