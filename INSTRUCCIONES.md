@@ -56,8 +56,12 @@ git push -u origin main
 - `sw.js` y `manifest.webmanifest` usan rutas relativas; el service worker solo opera en
   `https://` (Pages ya lo cumple) o en `localhost`.
 - El archivo `.nojekyll` evita que Jekyll procese la carpeta.
-- Los datos de la app se guardan en `localStorage` del dispositivo; no se suben al repo.
-- El botón **Excel** genera un `.xlsx` (hojas *Resumen* y *Movimientos*) como respaldo manual en
-  el dispositivo.
-- Dentro del botón **Historial** de cada deudor, el botón **PDF** genera el resumen y la tabla
-  de operaciones de esa persona para enviarla por WhatsApp o descargarla manualmente.
+- Los datos de la app se guardan en `localStorage` del dispositivo (`prestamos_pwa_v3`); no se
+  suben al repo. Los registros de versiones anteriores se migran al abrir la app.
+- El botón **Excel** genera un `.xlsx` con las hojas *Resumen*, *Prestamos* y *Movimientos*.
+- Cada persona puede tener varios préstamos separados; el botón **Abono** aplica al préstamo
+  seleccionado y **Aumentar** suma al mismo préstamo.
+- Dentro del botón **Historial** de cada préstamo, el botón **PDF** genera el resumen y la
+  tabla de ese segmento para enviarla por WhatsApp o descargarla manualmente.
+- El botón de colores de la barra superior cambia entre Azul, Océano, Atardecer y Noche; la
+  paleta elegida se guarda en el dispositivo.

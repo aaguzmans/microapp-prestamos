@@ -2,7 +2,7 @@
 <html lang="es-CR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#4472C4">
 <title>Préstamos y abonos</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,10 +13,33 @@
 <script src="https://fastly.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://fastly.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <style>
-  :root {
-    --blue: #4472C4; --blue-dark: #1F4E8C; --green: #2E9E6B; --green-dark: #0F7A4D;
-    --ink: #1F2937; --muted: #64748B; --line: #E5ECF6; --bg: #F4F7FB; --card: #fff;
-    --danger: #B23B3B; --radius: 14px; --shadow: 0 1px 4px rgba(30, 60, 120, .08);
+  :root, [data-theme="default"] {
+    --primary: #4472C4; --primary-strong: #1F4E8C; --primary-soft: #EAF0FA;
+    --success: #2E9E6B; --success-strong: #0F7A4D; --success-soft: #E6F6EE;
+    --bg: #F4F7FB; --card: #FFFFFF; --ink: #1F2937; --muted: #64748B; --line: #E5ECF6;
+    --danger: #B23B3B; --warning-bg: #FFF2CC; --warning-fg: #8A6D00;
+    --shadow: 0 1px 4px rgba(30, 60, 120, .08);
+  }
+  [data-theme="ocean"] {
+    --primary: #0E7C86; --primary-strong: #0B5E66; --primary-soft: #E0F2F3;
+    --success: #C77718; --success-strong: #A85E0E; --success-soft: #FBF0E2;
+    --bg: #EEF7F7; --card: #FFFFFF; --ink: #17333A; --muted: #5B7680; --line: #D6E8EA;
+    --danger: #C0473F; --warning-bg: #FFF3D6; --warning-fg: #8A6D00;
+    --shadow: 0 1px 4px rgba(14, 90, 98, .10);
+  }
+  [data-theme="sunset"] {
+    --primary: #C2416D; --primary-strong: #9E2F55; --primary-soft: #FBE7EE;
+    --success: #D9731E; --success-strong: #B4570F; --success-soft: #FDEBDD;
+    --bg: #FFF6F1; --card: #FFFFFF; --ink: #3A222C; --muted: #8A6672; --line: #F3DCD6;
+    --danger: #B23B3B; --warning-bg: #FFF0C9; --warning-fg: #8A5A00;
+    --shadow: 0 1px 4px rgba(150, 60, 80, .10);
+  }
+  [data-theme="noche"] {
+    --primary: #6D9BF5; --primary-strong: #9DBEFB; --primary-soft: rgba(109, 155, 245, .16);
+    --success: #34C98E; --success-strong: #5FE0AB; --success-soft: rgba(52, 201, 142, .16);
+    --bg: #121826; --card: #1E2740; --ink: #E7ECF6; --muted: #9AA7C0; --line: #2C3854;
+    --danger: #F27D7D; --warning-bg: rgba(255, 213, 79, .16); --warning-fg: #F3CF6B;
+    --shadow: 0 1px 4px rgba(0, 0, 0, .35);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
@@ -24,89 +47,101 @@
     background: var(--bg); color: var(--ink);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     -webkit-text-size-adjust: 100%;
+    transition: background-color .25s ease, color .25s ease;
   }
+  button, input, select, textarea { touch-action: manipulation; font-family: inherit; }
   button svg { display: block; }
-  .topbar { position: sticky; top: 0; z-index: 20; background: var(--blue); color: #fff; padding: 12px 16px; box-shadow: 0 2px 8px rgba(30, 60, 120, .18); }
+  .topbar { position: sticky; top: 0; z-index: 20; background: var(--primary); color: #fff; padding: 12px 14px; box-shadow: 0 2px 8px rgba(30, 60, 120, .18); }
+  .topbar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .topbar-titles { min-width: 0; }
   .topbar h1 { margin: 0; font-size: 17px; font-weight: 700; }
   .topbar p { margin: 3px 0 0; font-size: 11.5px; opacity: .88; }
+  .theme-btn { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.28); border-radius: 10px; padding: 7px 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; cursor: pointer; flex: none; }
+  .theme-btn .ic { width: 15px; height: 15px; }
   .wrap { max-width: 720px; margin: 0 auto; padding: 14px 12px 72px; }
   @media (min-width: 720px) { .wrap { padding: 20px 20px 80px; } }
 
   .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 12px; }
-  .stat { background: var(--card); border-radius: var(--radius); padding: 10px 12px; box-shadow: var(--shadow); min-width: 0; }
+  .stat { background: var(--card); border-radius: 14px; padding: 10px 12px; box-shadow: var(--shadow); min-width: 0; }
   .stat .label { display: block; font-size: 11px; color: var(--muted); }
   .stat .value { display: block; font-size: clamp(16px, 4.6vw, 20px); font-weight: 800; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .stat.usd .value { color: var(--blue-dark); }
-  .stat.crc .value { color: var(--green-dark); }
-  .stat.muted .value { color: #475569; font-size: clamp(15px, 4.2vw, 18px); }
+  .stat.usd .value { color: var(--primary-strong); }
+  .stat.crc .value { color: var(--success-strong); }
+  .stat.muted .value { color: var(--ink); font-size: clamp(15px, 4.2vw, 18px); }
 
   .toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-  .btn { appearance: none; border: 0; border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+  .btn { appearance: none; border: 0; border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
   .btn .ic { width: 15px; height: 15px; flex: none; }
-  .btn-primary { background: var(--blue); color: #fff; }
-  .btn-exp { background: var(--green); color: #fff; }
-  .btn-ghost { background: #fff; color: var(--blue-dark); border: 1px solid #C9D8F2; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-exp { background: var(--success); color: #fff; }
+  .btn-ghost { background: var(--card); color: var(--primary-strong); border: 1px solid var(--line); }
   .toolbar .btn-primary, .toolbar .btn-exp { flex: 1 1 140px; }
   .toolbar .btn-ghost { flex: 1 1 100%; }
   @media (min-width: 560px) { .toolbar .btn-ghost { flex: 1 1 160px; } }
 
   #list { display: grid; gap: 12px; }
-  @media (min-width: 720px) { #list { grid-template-columns: repeat(2, 1fr); } }
-  .card { background: var(--card); border-radius: var(--radius); padding: 13px; box-shadow: var(--shadow); min-width: 0; }
+  @media (min-width: 720px) { #list { grid-template-columns: repeat(2, 1fr); align-items: start; } }
+  .card { background: var(--card); border-radius: 14px; padding: 13px; box-shadow: var(--shadow); min-width: 0; }
   .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .card-head h3 { margin: 0; font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #EAF0FA; color: var(--blue-dark); white-space: nowrap; flex: none; }
-  .badge.crc { background: #E6F6EE; color: var(--green-dark); }
+  .badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-strong); white-space: nowrap; flex: none; }
+  .badge.crc { background: var(--success-soft); color: var(--success-strong); }
   .balance { margin: 8px 0 4px; }
   .balance .lbl { display: block; font-size: 11px; color: var(--muted); }
   .balance .val { display: block; font-size: clamp(20px, 7vw, 25px); font-weight: 800; color: var(--ink); }
-  .rows { font-size: 12.5px; }
-  .rows .row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-top: 1px dashed var(--line); }
-  .rows .row span:first-child { color: var(--muted); }
-  .rows .row span:last-child { font-weight: 600; }
-  .due { display: inline-block; margin: 6px 0 0; font-size: 11px; background: #FFF2CC; color: #8A6D00; padding: 3px 9px; border-radius: 8px; }
-  .note { font-size: 11.5px; color: #5B6B82; margin: 6px 0 0; line-height: 1.45; }
 
+  .loans { display: grid; gap: 8px; margin: 8px 0 4px; }
+  .loan { border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; }
+  .loan-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .loan-title { font-size: 12.5px; font-weight: 700; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .loan-bal { font-weight: 800; font-size: 13px; color: var(--primary-strong); white-space: nowrap; }
+  .loan-sub { font-size: 11px; color: var(--muted); margin: 2px 0 7px; }
+  .loan-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .due { display: inline-block; margin: 6px 0 0; font-size: 11px; background: var(--warning-bg); color: var(--warning-fg); padding: 3px 9px; border-radius: 8px; }
+  .note { font-size: 11.5px; color: var(--muted); margin: 6px 0 0; line-height: 1.45; }
   .actions { display: flex; gap: 7px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
   .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 9px; gap: 5px; }
   .btn-sm .ic { width: 14px; height: 14px; }
-  .btn-abono { background: var(--green); color: #fff; }
-  .btn-prestamo { background: #EAF0FA; color: var(--blue-dark); border: 1px solid #C9D8F2; }
-  .btn-mov { background: #EAF0FA; color: var(--blue-dark); }
-  .btn-del { background: #fff; color: var(--danger); border: 1px solid #F0C9C9; margin-left: auto; padding: 7px 9px; }
+  .btn-abono { background: var(--success); color: #fff; }
+  .btn-prestamo { background: var(--primary-soft); color: var(--primary-strong); border: 1px solid var(--line); }
+  .btn-mov { background: var(--primary-soft); color: var(--primary-strong); }
+  .btn-del { background: transparent; color: var(--danger); border: 1px solid transparent; margin-left: auto; padding: 7px 9px; }
+  .loan-actions .btn-sm { padding: 5px 8px; font-size: 11.5px; }
+  .loan-del { margin-left: auto; background: transparent; color: var(--danger); border: 0; padding: 5px 7px; }
 
   .modal[hidden] { display: none; }
-  .modal { position: fixed; inset: 0; background: rgba(20, 35, 60, .45); display: flex; align-items: flex-end; justify-content: center; z-index: 30; }
+  .modal { position: fixed; inset: 0; background: rgba(20, 35, 60, .48); display: flex; align-items: flex-end; justify-content: center; z-index: 30; }
   @media (min-width: 560px) { .modal { align-items: center; } }
-  .modal-panel { background: #fff; width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 16px; max-height: 88vh; overflow: auto; }
+  .modal-panel { background: var(--card); color: var(--ink); width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 16px; max-height: 88vh; max-height: min(88dvh, 840px); overflow-y: auto; overscroll-behavior: contain; }
   @media (min-width: 560px) { .modal-panel { border-radius: 18px; } }
   .modal-panel h2 { margin: 0 0 12px; font-size: 15.5px; }
   .field { margin-bottom: 10px; }
   .field label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
-  .field input, .field select, .field textarea { width: 100%; padding: 9px 11px; border: 1px solid #D5DFEC; border-radius: 10px; font-size: 13.5px; font-family: inherit; background: #fff; min-width: 0; }
+  .field input, .field select, .field textarea { width: 100%; padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; font-size: 16px; font-family: inherit; background: var(--card); color: var(--ink); min-width: 0; }
+  @media (min-width: 560px) { .field input, .field select, .field textarea { font-size: 14px; } }
   .field textarea { resize: vertical; min-height: 52px; }
   .modal-actions { display: flex; gap: 8px; margin-top: 12px; }
   .modal-actions .btn { flex: 1; }
 
-  .hist-sum { background: #F7FAFE; border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; font-size: 12.5px; }
+  .hist-sum { background: var(--primary-soft); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; font-size: 12.5px; }
   .hist-sum .hrow, .hist-totals .hrow { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
   .hist-sum .hrow span:first-child, .hist-totals .hrow span:first-child { color: var(--muted); }
   .hist-sum .hrow b, .hist-totals .hrow b { font-weight: 700; }
   .hist-totals { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12.5px; }
-  .mov { padding: 8px 0; border-bottom: 1px solid #EEF2F8; }
+  .mov { padding: 8px 0; border-bottom: 1px solid var(--line); }
   .mov:last-of-type { border-bottom: 0; }
   .m-line1 { display: flex; align-items: center; gap: 7px; min-width: 0; }
   .kind { display: inline-block; font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; flex: none; }
-  .kind.prestamo { background: #EAF0FA; color: var(--blue-dark); }
-  .kind.abono { background: #E6F6EE; color: var(--green-dark); }
+  .kind.prestamo { background: var(--primary-soft); color: var(--primary-strong); }
+  .kind.abono { background: var(--success-soft); color: var(--success-strong); }
   .m-label { flex: 1; min-width: 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .amt-pre { color: var(--blue-dark); font-weight: 700; font-size: 12.5px; white-space: nowrap; }
-  .amt-ab { color: var(--green-dark); font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+  .amt-pre { color: var(--primary-strong); font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+  .amt-ab { color: var(--success-strong); font-weight: 700; font-size: 12.5px; white-space: nowrap; }
   .m-line2 { display: flex; justify-content: space-between; gap: 10px; margin-top: 2px; font-size: 11px; color: var(--muted); }
-  .btn-pdf { background: #EAF0FA; color: var(--blue-dark); border: 1px solid #C9D8F2; }
-  .hint-small { font-size: 11.5px; color: #8A97A8; margin: 10px 0 0; line-height: 1.5; }
-  .empty { text-align: center; color: #8A97A8; font-size: 13.5px; padding: 28px 0; }
-  .hint { font-size: 11.5px; color: #8A97A8; text-align: center; margin: 16px 0 0; line-height: 1.5; }
+  .btn-pdf { background: var(--primary-soft); color: var(--primary-strong); border: 1px solid var(--line); }
+  .hint-small { font-size: 11.5px; color: var(--muted); margin: 10px 0 0; line-height: 1.5; }
+  .empty { text-align: center; color: var(--muted); font-size: 13.5px; padding: 28px 0; }
+  .hint { font-size: 11.5px; color: var(--muted); text-align: center; margin: 16px 0 0; line-height: 1.5; }
   @media (max-width: 380px) {
     .btn { font-size: 12px; padding: 8px 10px; }
     .card-head h3 { font-size: 14px; }
@@ -116,8 +151,16 @@
 </head>
 <body>
 <header class="topbar">
-  <h1>Préstamos y abonos</h1>
-  <p>Registro personal de lo que te deben · funciona sin conexión</p>
+  <div class="topbar-row">
+    <div class="topbar-titles">
+      <h1>Préstamos y abonos</h1>
+      <p>Registro personal de lo que te deben · funciona sin conexión</p>
+    </div>
+    <button id="themeBtn" class="theme-btn" type="button" title="Cambiar de tema" onclick="cycleTheme()">
+      <svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.2a6.8 6.8 0 1 0 4.5 12c-.5-.3-.8-.8-.8-1.4 0-.9.7-1.5 1.5-1.5H15a2.8 2.8 0 0 0 2.8-2.8c0-3.4-3.1-5.2-6.8-5.3z"/><circle cx="6.2" cy="7.2" r="1" fill="currentColor" stroke="none"/><circle cx="9.4" cy="5.4" r="1" fill="currentColor" stroke="none"/><circle cx="12.2" cy="7.6" r="1" fill="currentColor" stroke="none"/></svg>
+      <span class="theme-name">Azul</span>
+    </button>
+  </div>
 </header>
 
 <main class="wrap">
@@ -141,17 +184,59 @@
 <script>
 "use strict";
 
-/* ===================== Estado (registro vacío al iniciar) ===================== */
-const STORE_KEY = "prestamos_pwa_v2";
-const LEGACY_KEY = "prestamos_pwa_v1";
-
+/* ===================== Estado y migración ===================== */
+const STORE_KEY = "prestamos_pwa_v3";
+const OLD_STORE_KEYS = ["prestamos_pwa_v2", "prestamos_pwa_v1"];
 let state = { debtors: [] };
 
+function loanBalance(l) { return (Number(l.principal) || 0) - (Number(l.paid) || 0); }
+function debtorBalance(d) { return d.loans.reduce((sum, l) => sum + loanBalance(l), 0); }
+function debtorPaid(d) { return d.loans.reduce((sum, l) => sum + (Number(l.paid) || 0), 0); }
+
+function makeLoan(title, principal, date, label) {
+  return {
+    id: uid(),
+    title: title || "Préstamo",
+    principal: Number(principal) || 0,
+    paid: 0,
+    movements: [{ date: date || today(), label: label || title || "Préstamo inicial", kind: "prestamo", amount: Number(principal) || 0, balance: Number(principal) || 0 }]
+  };
+}
+function normalizeDebtor(d) {
+  let loans;
+  if (Array.isArray(d.loans) && d.loans.length) {
+    loans = d.loans.map((l) => ({
+      id: l.id || uid(),
+      title: l.title || "Préstamo",
+      principal: Number(l.principal) || 0,
+      paid: Number(l.paid) || 0,
+      movements: Array.isArray(l.movements) ? l.movements.map((m) => ({ ...m })) : []
+    }));
+  } else {
+    const movements = Array.isArray(d.movements) ? d.movements.map((m) => ({ ...m })) : [];
+    let bal = 0;
+    movements.forEach((m) => { bal += m.kind === "abono" ? -Number(m.amount) : Number(m.amount); m.balance = bal; });
+    loans = [{ id: (d.id || uid()) + "-l1", title: "Préstamo 1", principal: (Number(d.principal) || 0) + (Number(d.extra) || 0), paid: Number(d.paid) || 0, movements }];
+  }
+  return { id: d.id || uid(), name: d.name, currency: d.currency || "CRC", due: d.due || "", note: d.note || "", loans };
+}
 function load() {
-  try { localStorage.removeItem(LEGACY_KEY); } catch (e) { /* sin persistencia */ }
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw) { state = JSON.parse(raw) || { debtors: [] }; return; }
+    if (raw) {
+      const parsed = JSON.parse(raw) || { debtors: [] };
+      state = { debtors: (parsed.debtors || []).map(normalizeDebtor) };
+      return;
+    }
+    for (const key of OLD_STORE_KEYS) {
+      const old = localStorage.getItem(key);
+      if (old) {
+        const parsed = JSON.parse(old) || { debtors: [] };
+        state = { debtors: (parsed.debtors || []).map(normalizeDebtor) };
+        save();
+        return;
+      }
+    }
   } catch (e) { /* almacenamiento no disponible: usar memoria */ }
   state = { debtors: [] };
 }
@@ -161,14 +246,13 @@ function save() {
 
 /* ===================== Utilidades ===================== */
 const $ = (sel) => document.querySelector(sel);
-const balance = (d) => d.principal + d.extra - d.paid;
 const ICONS = {
+  plus: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9 4v10M4 9h10"/></svg>',
   in: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="5.6"/><path d="M9 6.3v5.4m0 0L6.7 9.4M9 11.7l2.3-2.3"/></svg>',
   out: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="5.6"/><path d="M9 11.7V6.3m0 0L6.7 8.6M9 6.3l2.3 2.3"/></svg>',
   history: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 9a5.4 5.4 0 1 1 1.6 3.8"/><path d="M3.6 12.6V9.4h3.1"/><path d="M9 6.4V9l2.1 1.2"/></svg>',
   trash: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 5.4h9.2M7.1 5V4.1A.9.9 0 0 1 8 3.2h2a.9.9 0 0 1 .9.9V5M5.6 5.4l.55 7.6a1.35 1.35 0 0 0 1.35 1.25h3a1.35 1.35 0 0 0 1.35-1.25l.55-7.6"/><path d="M7.6 8.4v3.6M10.4 8.4v3.6"/></svg>',
   share: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="9" r="2.1"/><circle cx="13.5" cy="4.6" r="2.1"/><circle cx="13.5" cy="13.4" r="2.1"/><path d="M7 8.1l4.4-2.5M7 9.9l4.4 2.5"/></svg>',
-  file: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.1 3.4h4.7l3.1 3.1v8a1.5 1.5 0 0 1-1.5 1.5H5.1a1.5 1.5 0 0 1-1.5-1.5v-9.6a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M9.8 3.4v3.1h3.1M6.9 8.4h4.2M6.9 10.9h4.2"/></svg>',
   save: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 9.4l3.4 3.4 8.2-8.2"/></svg>',
   cancel: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5.5 5.5l7 7m0-7l-7 7"/></svg>'
 };
@@ -179,13 +263,37 @@ function fmtMoney(d, n) { return d.currency === "USD" ? fmtUSD(n) : fmtCRC(n); }
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function today() { return new Date().toISOString().slice(0, 10); }
 function uid() { return "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function findLoan(loanId) {
+  for (const d of state.debtors) {
+    const l = d.loans.find((x) => x.id === loanId);
+    if (l) return { d, l };
+  }
+  return null;
+}
+
+/* ===================== Temas ===================== */
+const THEME_ORDER = ["default", "ocean", "sunset", "noche"];
+const THEME_LABEL = { default: "Azul", ocean: "Océano", sunset: "Atardecer", noche: "Noche" };
+function applyTheme(theme) {
+  if (!THEME_LABEL[theme]) theme = "default";
+  document.documentElement.setAttribute("data-theme", theme);
+  try { localStorage.setItem("prestamos_theme", theme); } catch (e) {}
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim();
+  const label = document.querySelector(".theme-name");
+  if (label) label.textContent = THEME_LABEL[theme];
+}
+function cycleTheme() {
+  const current = document.documentElement.getAttribute("data-theme") || "default";
+  applyTheme(THEME_ORDER[(THEME_ORDER.indexOf(current) + 1) % THEME_ORDER.length]);
+}
 
 /* ===================== Render ===================== */
 function render() {
-  const usd = state.debtors.filter((d) => d.currency === "USD").reduce((s, d) => s + balance(d), 0);
-  const crc = state.debtors.filter((d) => d.currency === "CRC").reduce((s, d) => s + balance(d), 0);
-  const active = state.debtors.filter((d) => balance(d) > 0).length;
-  const paidCrc = state.debtors.filter((d) => d.currency === "CRC").reduce((s, d) => s + d.paid, 0);
+  const usd = state.debtors.filter((d) => d.currency === "USD").reduce((s, d) => s + debtorBalance(d), 0);
+  const crc = state.debtors.filter((d) => d.currency === "CRC").reduce((s, d) => s + debtorBalance(d), 0);
+  const active = state.debtors.filter((d) => debtorBalance(d) > 0).length;
+  const paidCrc = state.debtors.filter((d) => d.currency === "CRC").reduce((s, d) => s + debtorPaid(d), 0);
 
   $("#totals").innerHTML = [
     '<div class="stat usd"><span class="label">Pendiente en USD</span><span class="value">' + fmtUSD(usd) + "</span></div>",
@@ -203,116 +311,51 @@ function render() {
 }
 
 function cardHTML(d) {
-  const bal = balance(d);
   const badge = d.currency === "USD" ? '<span class="badge">USD</span>' : '<span class="badge crc">CRC ₡</span>';
-  const movCount = d.movements.length;
-  const movBtn = movCount > 1
-    ? '<button class="btn btn-sm btn-mov" type="button" title="Ver historial y compartir PDF" onclick="uiMovements(\'' + d.id + '\')">' + ic("history") + "<span>Historial</span></button>"
-    : "";
+  const loansHTML = d.loans.map((l) => (
+    '<div class="loan">' +
+      '<div class="loan-head"><span class="loan-title">' + esc(l.title) + '</span><span class="loan-bal">' + fmtMoney(d, loanBalance(l)) + '</span></div>' +
+      '<div class="loan-sub">Prestado ' + fmtMoney(d, l.principal) + " · Abonos " + fmtMoney(d, l.paid || 0) + "</div>" +
+      '<div class="loan-actions">' +
+        '<button class="btn btn-sm btn-abono" type="button" title="Abonar a este préstamo" onclick="uiAbono(\'' + l.id + '\')">' + ic("in") + "<span>Abono</span></button>" +
+        '<button class="btn btn-sm btn-prestamo" type="button" title="Agregar más dinero a este mismo préstamo" onclick="uiIncrease(\'' + l.id + '\')">' + ic("out") + "<span>Aumentar</span></button>" +
+        '<button class="btn btn-sm btn-mov" type="button" title="Historial y PDF de este préstamo" onclick="uiMovements(\'' + l.id + '\')">' + ic("history") + "<span>Historial</span></button>" +
+        '<button class="btn btn-sm loan-del" type="button" title="Eliminar este préstamo" aria-label="Eliminar préstamo" onclick="removeLoan(\'' + l.id + '\')">' + ic("trash") + "</button>" +
+      "</div>" +
+    "</div>"
+  )).join("");
+
   return (
     '<article class="card">' +
       '<div class="card-head"><h3>' + esc(d.name) + "</h3>" + badge + "</div>" +
-      '<div class="balance"><span class="lbl">Saldo pendiente</span><span class="val">' + fmtMoney(d, bal) + "</span></div>" +
-      '<div class="rows">' +
-        '<div class="row"><span>Préstamo inicial</span><span>' + fmtMoney(d, d.principal) + "</span></div>" +
-        (d.extra ? '<div class="row"><span>Préstamo adicional</span><span>' + fmtMoney(d, d.extra) + "</span></div>" : "") +
-        '<div class="row"><span>Abonos recibidos</span><span>' + fmtMoney(d, d.paid) + "</span></div>" +
-      "</div>" +
+      '<div class="balance"><span class="lbl">Saldo pendiente total</span><span class="val">' + fmtMoney(d, debtorBalance(d)) + "</span></div>" +
+      '<div class="loans">' + loansHTML + "</div>" +
       (d.due ? '<div><span class="due">Pago: ' + esc(d.due) + "</span></div>" : "") +
       (d.note ? '<p class="note">' + esc(d.note) + "</p>" : "") +
       '<div class="actions">' +
-        '<button class="btn btn-sm btn-abono" type="button" title="Registrar un pago (abono)" onclick="uiAbono(\'' + d.id + '\')">' + ic("in") + "<span>Abono</span></button>" +
-        '<button class="btn btn-sm btn-prestamo" type="button" title="Registrar otro préstamo (sube el saldo)" onclick="uiPrestamo(\'' + d.id + '\')">' + ic("out") + "<span>Préstamo</span></button>" +
-        movBtn +
+        '<button class="btn btn-sm btn-prestamo" type="button" title="Agregar otro préstamo aparte para esta persona" onclick="uiNewLoan(\'' + d.id + '\')">' + ic("plus") + "<span>Préstamo aparte</span></button>" +
         '<button class="btn btn-sm btn-del" type="button" title="Eliminar deudor" aria-label="Eliminar deudor" onclick="removeDebtor(\'' + d.id + '\')">' + ic("trash") + "</button>" +
       "</div>" +
     "</article>"
   );
 }
 
-/* ===================== Modal genérico ===================== */
+/* ===================== Modal genérico (sin zoom y ajustado) ===================== */
 function openModal(html) {
   $("#modalPanel").innerHTML = html;
   $("#modal").hidden = false;
+  document.body.style.overflow = "hidden";
+  setTimeout(() => {
+    const field = $("#modalPanel input, #modalPanel select, #modalPanel textarea");
+    if (field) field.focus();
+  }, 60);
 }
-function closeModal() { $("#modal").hidden = true; $("#modalPanel").innerHTML = ""; }
+function closeModal() {
+  $("#modal").hidden = true;
+  $("#modalPanel").innerHTML = "";
+  document.body.style.overflow = "";
+}
 $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
-
-/* ===================== Registrar abono ===================== */
-function uiAbono(id) {
-  const d = state.debtors.find((x) => x.id === id);
-  if (!d) return;
-  const cur = d.currency === "USD" ? "USD ($)" : "colones (₡)";
-  openModal(
-    "<h2>Registrar abono · " + esc(d.name) + "</h2>" +
-    '<div class="field"><label>Monto en ' + cur + "</label>" +
-      '<input type="number" inputmode="decimal" min="0" step="any" id="abMonto" placeholder="0.00"></div>' +
-    '<div class="field"><label>Fecha</label>' +
-      '<input type="date" id="abFecha" value="' + today() + '"></div>' +
-    '<div class="field"><label>Nota (opcional)</label>' +
-      '<textarea id="abNota" placeholder="Ej. abono quincenal"></textarea></div>' +
-    '<div class="modal-actions">' +
-      '<button class="btn btn-ghost" type="button" onclick="closeModal()">' + ic("cancel") + "<span>Cancelar</span></button>" +
-      '<button class="btn btn-primary" type="button" onclick="saveAbono(\'' + id + '\')">' + ic("in") + "<span>Guardar abono</span></button>" +
-    "</div>"
-  );
-}
-function saveAbono(id) {
-  const d = state.debtors.find((x) => x.id === id);
-  const amount = parseFloat($("#abMonto").value);
-  if (!d || !(amount > 0)) { alert("Ingresa un monto mayor a 0."); return; }
-  const date = $("#abFecha").value || today();
-  const note = $("#abNota").value.trim();
-  const lastBal = d.movements.length ? d.movements[d.movements.length - 1].balance : balance(d);
-  d.paid = (d.paid || 0) + amount;
-  const newBal = lastBal - amount;
-  d.movements.push({
-    date: date,
-    label: note || "Pago",
-    kind: "abono",
-    amount: amount,
-    balance: newBal
-  });
-  save(); closeModal(); render();
-}
-
-/* ===================== Nuevo préstamo a un deudor existente ===================== */
-function uiPrestamo(id) {
-  const d = state.debtors.find((x) => x.id === id);
-  if (!d) return;
-  const cur = d.currency === "USD" ? "USD ($)" : "colones (₡)";
-  openModal(
-    "<h2>Registrar préstamo · " + esc(d.name) + "</h2>" +
-    '<div class="field"><label>Monto del nuevo préstamo en ' + cur + "</label>" +
-      '<input type="number" inputmode="decimal" min="0" step="any" id="prMonto" placeholder="0.00"></div>' +
-    '<div class="field"><label>Fecha</label>' +
-      '<input type="date" id="prFecha" value="' + today() + '"></div>' +
-    '<div class="field"><label>Nota (opcional)</label>' +
-      '<textarea id="prNota" placeholder="Ej. préstamo adicional para emergencia"></textarea></div>' +
-    '<div class="modal-actions">' +
-      '<button class="btn btn-ghost" type="button" onclick="closeModal()">' + ic("cancel") + "<span>Cancelar</span></button>" +
-      '<button class="btn btn-primary" type="button" onclick="savePrestamo(\'' + id + '\')">' + ic("out") + "<span>Guardar préstamo</span></button>" +
-    "</div>"
-  );
-}
-function savePrestamo(id) {
-  const d = state.debtors.find((x) => x.id === id);
-  const amount = parseFloat($("#prMonto").value);
-  if (!d || !(amount > 0)) { alert("Ingresa un monto mayor a 0."); return; }
-  const date = $("#prFecha").value || today();
-  const note = $("#prNota").value.trim();
-  const lastBal = d.movements.length ? d.movements[d.movements.length - 1].balance : balance(d);
-  d.extra = (d.extra || 0) + amount;
-  const newBal = lastBal + amount;
-  d.movements.push({
-    date: date,
-    label: note || "Préstamo adicional",
-    kind: "prestamo",
-    amount: amount,
-    balance: newBal
-  });
-  save(); closeModal(); render();
-}
 
 /* ===================== Nuevo deudor ===================== */
 function uiNewDebtor() {
@@ -338,34 +381,120 @@ function saveDebtor() {
     id: uid(),
     name: name,
     currency: $("#ndCurrency").value,
-    principal: principal,
-    extra: 0,
-    paid: 0,
     due: $("#ndDue").value.trim(),
     note: $("#ndNote").value.trim(),
-    movements: [{ date: today(), label: "Préstamo inicial", kind: "prestamo", amount: principal, balance: principal }]
+    loans: [makeLoan("Préstamo 1", principal, today(), "Préstamo inicial")]
   };
   state.debtors.push(d);
   save(); closeModal(); render();
 }
 
-/* ===================== Historial por deudor + PDF para compartir ===================== */
-function uiMovements(id) {
-  const d = state.debtors.find((x) => x.id === id);
+/* ===================== Préstamo aparte (otro segmento de la misma persona) ===================== */
+function uiNewLoan(debtorId) {
+  const d = state.debtors.find((x) => x.id === debtorId);
   if (!d) return;
+  const cur = d.currency === "USD" ? "USD ($)" : "colones (₡)";
+  openModal(
+    "<h2>Préstamo aparte · " + esc(d.name) + "</h2>" +
+    '<div class="field"><label>Nombre del préstamo (opcional)</label><input type="text" id="nlTitle" placeholder="Ej. Préstamo familiar, segundo préstamo"></div>' +
+    '<div class="field"><label>Monto en ' + cur + '</label><input type="number" inputmode="decimal" min="0" step="any" id="nlMonto" placeholder="0.00"></div>' +
+    '<div class="field"><label>Fecha</label><input type="date" id="nlFecha" value="' + today() + '"></div>' +
+    '<div class="field"><label>Nota (opcional)</label><textarea id="nlNota" placeholder="Detalle de este nuevo préstamo"></textarea></div>' +
+    '<div class="modal-actions">' +
+      '<button class="btn btn-ghost" type="button" onclick="closeModal()">' + ic("cancel") + "<span>Cancelar</span></button>" +
+      '<button class="btn btn-primary" type="button" onclick="saveNewLoan(\'' + d.id + '\')">' + ic("plus") + "<span>Guardar préstamo</span></button>" +
+    "</div>"
+  );
+}
+function saveNewLoan(debtorId) {
+  const d = state.debtors.find((x) => x.id === debtorId);
+  const amount = parseFloat($("#nlMonto").value);
+  if (!d || !(amount > 0)) { alert("Ingresa un monto mayor a 0."); return; }
+  const date = $("#nlFecha").value || today();
+  const note = $("#nlNota").value.trim();
+  const title = $("#nlTitle").value.trim() || ("Préstamo " + (d.loans.length + 1));
+  d.loans.push(makeLoan(title, amount, date, note || title));
+  save(); closeModal(); render();
+}
+
+/* ===================== Abono dirigido a un préstamo ===================== */
+function uiAbono(loanId) {
+  const found = findLoan(loanId);
+  if (!found) return;
+  const { d, l } = found;
+  const cur = d.currency === "USD" ? "USD ($)" : "colones (₡)";
+  openModal(
+    "<h2>Abono · " + esc(d.name) + " / " + esc(l.title) + "</h2>" +
+    '<div class="field"><label>Monto en ' + cur + '</label><input type="number" inputmode="decimal" min="0" step="any" id="abMonto" placeholder="0.00"></div>' +
+    '<div class="field"><label>Fecha</label><input type="date" id="abFecha" value="' + today() + '"></div>' +
+    '<div class="field"><label>Nota (opcional)</label><textarea id="abNota" placeholder="Ej. abono quincenal"></textarea></div>' +
+    '<div class="modal-actions">' +
+      '<button class="btn btn-ghost" type="button" onclick="closeModal()">' + ic("cancel") + "<span>Cancelar</span></button>" +
+      '<button class="btn btn-primary" type="button" onclick="saveAbono(\'' + l.id + '\')">' + ic("in") + "<span>Guardar abono</span></button>" +
+    "</div>"
+  );
+}
+function saveAbono(loanId) {
+  const found = findLoan(loanId);
+  const amount = parseFloat($("#abMonto").value);
+  if (!found || !(amount > 0)) { alert("Ingresa un monto mayor a 0."); return; }
+  const { d, l } = found;
+  const date = $("#abFecha").value || today();
+  const note = $("#abNota").value.trim();
+  const lastBal = l.movements.length ? l.movements[l.movements.length - 1].balance : loanBalance(l);
+  l.paid = (Number(l.paid) || 0) + amount;
+  const newBal = lastBal - amount;
+  l.movements.push({ date, label: note || "Pago", kind: "abono", amount, balance: newBal });
+  save(); closeModal(); render();
+}
+
+/* ===================== Aumento sobre el mismo préstamo ===================== */
+function uiIncrease(loanId) {
+  const found = findLoan(loanId);
+  if (!found) return;
+  const { d, l } = found;
+  const cur = d.currency === "USD" ? "USD ($)" : "colones (₡)";
+  openModal(
+    "<h2>Aumentar préstamo · " + esc(d.name) + " / " + esc(l.title) + "</h2>" +
+    '<div class="field"><label>Nuevo monto a sumar en ' + cur + '</label><input type="number" inputmode="decimal" min="0" step="any" id="icMonto" placeholder="0.00"></div>' +
+    '<div class="field"><label>Fecha</label><input type="date" id="icFecha" value="' + today() + '"></div>' +
+    '<div class="field"><label>Nota (opcional)</label><textarea id="icNota" placeholder="Ej. otro adelanto sobre este préstamo"></textarea></div>' +
+    '<div class="modal-actions">' +
+      '<button class="btn btn-ghost" type="button" onclick="closeModal()">' + ic("cancel") + "<span>Cancelar</span></button>" +
+      '<button class="btn btn-primary" type="button" onclick="saveIncrease(\'' + l.id + '\')">' + ic("out") + "<span>Guardar aumento</span></button>" +
+    "</div>"
+  );
+}
+function saveIncrease(loanId) {
+  const found = findLoan(loanId);
+  const amount = parseFloat($("#icMonto").value);
+  if (!found || !(amount > 0)) { alert("Ingresa un monto mayor a 0."); return; }
+  const { d, l } = found;
+  const date = $("#icFecha").value || today();
+  const note = $("#icNota").value.trim();
+  const lastBal = l.movements.length ? l.movements[l.movements.length - 1].balance : loanBalance(l);
+  l.principal = (Number(l.principal) || 0) + amount;
+  const newBal = lastBal + amount;
+  l.movements.push({ date, label: note || "Aumento de préstamo", kind: "prestamo", amount, balance: newBal });
+  save(); closeModal(); render();
+}
+
+/* ===================== Historial de un préstamo + PDF ===================== */
+function uiMovements(loanId) {
+  const found = findLoan(loanId);
+  if (!found) return;
+  const { d, l } = found;
   const sumRow = (k, v, strong) =>
-    '<div class="hrow"><span>' + k + '</span><span' + (strong ? '><b>' : '>') + v + (strong ? '</b>' : '') + '</span></div>';
+    '<div class="hrow"><span>' + k + '</span><span' + (strong ? '><b>' : '>') + v + (strong ? "</b>" : "") + "</span></div>";
   const summary =
     '<div class="hist-sum">' +
-      sumRow("Préstamo inicial", fmtMoney(d, d.principal)) +
-      sumRow("Préstamos adicionales", fmtMoney(d, d.extra || 0)) +
-      sumRow("Total abonos", fmtMoney(d, d.paid || 0)) +
-      sumRow("Saldo pendiente", fmtMoney(d, balance(d)), true) +
+      sumRow("Monto prestado", fmtMoney(d, l.principal)) +
+      sumRow("Total abonos", fmtMoney(d, l.paid || 0)) +
+      sumRow("Saldo pendiente", fmtMoney(d, loanBalance(l)), true) +
       (d.due ? sumRow("Próximo pago", esc(d.due)) : "") +
     "</div>";
 
-  const rows = d.movements.map((m) => {
-    const date = m.date || "s/f";
+  const rows = l.movements.map((m) => {
     const badge = m.kind === "abono"
       ? '<span class="kind abono">Abono</span>'
       : '<span class="kind prestamo">Préstamo</span>';
@@ -375,22 +504,22 @@ function uiMovements(id) {
     return (
       '<div class="mov">' +
         '<div class="m-line1">' + badge + '<span class="m-label">' + esc(m.label) + "</span>" + amt + "</div>" +
-        '<div class="m-line2"><span>' + date + "</span><span>Saldo " + fmtMoney(d, m.balance) + "</span></div>" +
+        '<div class="m-line2"><span>' + (m.date || "s/f") + "</span><span>Saldo " + fmtMoney(d, m.balance) + "</span></div>" +
       "</div>"
     );
   }).join("");
 
   const totals =
     '<div class="hist-totals">' +
-      sumRow("Abonos recibidos", "− " + fmtMoney(d, d.paid || 0)) +
-      sumRow("Préstamos adicionales", "+ " + fmtMoney(d, d.extra || 0)) +
-      sumRow("Saldo actual", fmtMoney(d, balance(d)), true) +
+      sumRow("Abonos recibidos", "− " + fmtMoney(d, l.paid || 0)) +
+      sumRow("Monto prestado", "+ " + fmtMoney(d, l.principal)) +
+      sumRow("Saldo actual", fmtMoney(d, loanBalance(l)), true) +
     "</div>";
 
   openModal(
-    "<h2>Historial · " + esc(d.name) + "</h2>" + summary + rows + totals +
+    "<h2>Historial · " + esc(d.name) + " / " + esc(l.title) + "</h2>" + summary + rows + totals +
     '<div class="modal-actions">' +
-      '<button class="btn btn-pdf" type="button" title="Compartir historial en PDF por WhatsApp" onclick="shareHistoryPDF(\'' + d.id + '\')">' + ic("share") + "<span>PDF</span></button>" +
+      '<button class="btn btn-pdf" type="button" title="Compartir este préstamo en PDF por WhatsApp" onclick="shareHistoryPDF(\'' + l.id + '\')">' + ic("share") + "<span>PDF</span></button>" +
       '<button class="btn btn-primary" type="button" onclick="closeModal()">Cerrar</button>' +
     "</div>" +
     '<p class="hint-small">El PDF puede enviarse por WhatsApp: en el menú elige WhatsApp; si el navegador no permite compartir archivos, se descarga y lo adjuntas manualmente.</p>'
@@ -401,26 +530,23 @@ function safeSlug(s) {
   return String(s).normalize("NFD").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "historial";
 }
 
-function buildHistoryPDF(d) {
+function buildHistoryPDF(d, l) {
   if (!window.jspdf || !window.jspdf.jsPDF) throw new Error("Librería PDF no cargada");
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const pageW = 210, margin = 14, contentW = pageW - margin * 2;
   let y = 18;
-
   doc.setFontSize(16); doc.setFont("helvetica", "bold"); doc.setTextColor(31, 52, 92);
-  doc.text("Historial de préstamos y abonos", margin, y); y += 7;
+  doc.text("Historial de préstamo y abonos", margin, y); y += 7;
   doc.setFontSize(9); doc.setFont("helvetica", "normal"); doc.setTextColor(90, 105, 125);
   doc.text("Generado: " + new Date().toLocaleString("es-CR"), margin, y); y += 8;
-
   doc.setFontSize(13); doc.setFont("helvetica", "bold"); doc.setTextColor(20, 30, 50);
-  doc.text(d.name + "  (" + (d.currency === "USD" ? "USD $" : "CRC ₡") + ")", margin, y); y += 8;
+  doc.text(d.name + " · " + l.title + "  (" + (d.currency === "USD" ? "USD $" : "CRC ₡") + ")", margin, y); y += 8;
 
   const summaryLines = [
-    ["Préstamo inicial", fmtMoney(d, d.principal)],
-    ["Préstamos adicionales", fmtMoney(d, d.extra || 0)],
-    ["Total abonos recibidos", fmtMoney(d, d.paid || 0)],
-    ["Saldo pendiente", fmtMoney(d, balance(d))]
+    ["Monto prestado", fmtMoney(d, l.principal)],
+    ["Abonos recibidos", fmtMoney(d, l.paid || 0)],
+    ["Saldo pendiente", fmtMoney(d, loanBalance(l))]
   ];
   if (d.due) summaryLines.push(["Próximo pago", d.due]);
   doc.setFontSize(10);
@@ -441,10 +567,9 @@ function buildHistoryPDF(d) {
   doc.setFillColor(68, 114, 196); doc.setTextColor(255, 255, 255); doc.setFontSize(9); doc.setFont("helvetica", "bold");
   doc.rect(margin, y - 3.5, contentW, 6.5, "F");
   cols.forEach((c) => doc.text(c.t, c.x + 1.5, y));
-  y += 8;
-  doc.setFont("helvetica", "normal"); doc.setTextColor(35, 45, 65);
+  y += 8; doc.setFont("helvetica", "normal"); doc.setTextColor(35, 45, 65);
 
-  d.movements.forEach((m, idx) => {
+  l.movements.forEach((m, idx) => {
     if (y > 272) { doc.addPage(); y = 20; }
     const tipo = m.kind === "abono" ? "Abono" : "Préstamo";
     const amt = (m.kind === "abono" ? "− " : "+ ") + fmtMoney(d, m.amount);
@@ -460,26 +585,27 @@ function buildHistoryPDF(d) {
   });
 
   y += 5; doc.setFontSize(10); doc.setFont("helvetica", "bold"); doc.setTextColor(20, 30, 50);
-  doc.text("Total abonos: −" + fmtMoney(d, d.paid || 0), margin, y); y += 6;
-  doc.text("Total préstamos adicionales: +" + fmtMoney(d, d.extra || 0), margin, y); y += 6;
-  doc.text("Saldo final: " + fmtMoney(d, balance(d)), margin, y);
+  doc.text("Total abonos: −" + fmtMoney(d, l.paid || 0), margin, y); y += 6;
+  doc.text("Monto prestado: +" + fmtMoney(d, l.principal), margin, y); y += 6;
+  doc.text("Saldo final: " + fmtMoney(d, loanBalance(l)), margin, y);
   doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(120, 130, 145);
   doc.text("Generado desde la app «Préstamos y abonos» (PWA). Los datos se guardan en este dispositivo.", margin, 287);
   return doc.output("blob");
 }
 
-async function shareHistoryPDF(id) {
-  const d = state.debtors.find((x) => x.id === id);
-  if (!d || !d.movements.length) { alert("Esta persona aún no tiene movimientos."); return; }
+async function shareHistoryPDF(loanId) {
+  const found = findLoan(loanId);
+  if (!found || !found.l.movements.length) { alert("Este préstamo aún no tiene movimientos."); return; }
   if (typeof window.jspdf === "undefined" || !window.jspdf.jsPDF) {
     alert("No se cargó el generador de PDF. Revisa tu conexión e intenta de nuevo."); return;
   }
+  const { d, l } = found;
   try {
-    const blob = buildHistoryPDF(d);
-    const filename = "historial-" + safeSlug(d.name) + "-" + today() + ".pdf";
+    const blob = buildHistoryPDF(d, l);
+    const filename = "historial-" + safeSlug(d.name) + "-" + safeSlug(l.title) + "-" + today() + ".pdf";
     const file = new File([blob], filename, { type: "application/pdf" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: "Historial de " + d.name });
+      await navigator.share({ files: [file], title: "Historial de " + l.title });
     } else {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -495,10 +621,19 @@ async function shareHistoryPDF(id) {
 }
 
 /* ===================== Eliminar / vaciar registro ===================== */
+function removeLoan(loanId) {
+  const found = findLoan(loanId);
+  if (!found) return;
+  const { d, l } = found;
+  if (!confirm("¿Eliminar el préstamo «" + l.title + "» de " + d.name + "?")) return;
+  d.loans = d.loans.filter((x) => x.id !== loanId);
+  if (!d.loans.length) state.debtors = state.debtors.filter((x) => x.id !== d.id);
+  save(); render();
+}
 function removeDebtor(id) {
   const d = state.debtors.find((x) => x.id === id);
   if (!d) return;
-  if (!confirm("¿Eliminar a " + d.name + " del registro?")) return;
+  if (!confirm("¿Eliminar a " + d.name + " y todos sus préstamos del registro?")) return;
   state.debtors = state.debtors.filter((x) => x.id !== id);
   save(); render();
 }
@@ -514,42 +649,45 @@ async function exportExcel() {
   if (!state.debtors.length) { alert("No hay deudores registrados para exportar. Agrega un deudor primero."); return; }
   if (typeof XLSX === "undefined") { alert("No se cargó la librería de Excel. Revisa tu conexión e intenta de nuevo."); return; }
 
-  const usdTot = state.debtors.filter((d) => d.currency === "USD").reduce((s, d) => s + balance(d), 0);
-  const crcTot = state.debtors.filter((d) => d.currency === "CRC").reduce((s, d) => s + balance(d), 0);
+  const usdTot = state.debtors.filter((d) => d.currency === "USD").reduce((s, d) => s + debtorBalance(d), 0);
+  const crcTot = state.debtors.filter((d) => d.currency === "CRC").reduce((s, d) => s + debtorBalance(d), 0);
 
-  const resumen = [[
-    "Persona", "Moneda", "Préstamo inicial", "Préstamo adicional",
-    "Abonos recibidos", "Saldo pendiente", "Próximo pago", "Notas"
-  ]];
+  const resumen = [["Persona", "Moneda", "Total prestado", "Abonos recibidos", "Saldo pendiente", "Próximo pago", "Notas"]];
   state.debtors.forEach((d) => {
     resumen.push([
       d.name, d.currency === "USD" ? "USD" : "CRC",
-      d.principal, d.extra || 0, d.paid || 0, balance(d),
-      d.due || "", d.note || ""
+      d.loans.reduce((s, l) => s + (Number(l.principal) || 0), 0),
+      debtorPaid(d), debtorBalance(d), d.due || "", d.note || ""
     ]);
   });
   resumen.push([]);
-  resumen.push(["Total pendiente USD", "", "", "", "", usdTot]);
-  resumen.push(["Total pendiente CRC", "", "", "", "", crcTot]);
+  resumen.push(["Total pendiente USD", "", "", "", usdTot]);
+  resumen.push(["Total pendiente CRC", "", "", "", crcTot]);
 
-  const movimientos = [["Persona", "Fecha", "Concepto", "Tipo", "Monto", "Saldo"]];
+  const prestamos = [["Persona", "Préstamo", "Monto prestado", "Abonos", "Saldo"]];
   state.debtors.forEach((d) => {
-    d.movements.forEach((m) => {
-      movimientos.push([
-        d.name, m.date || "s/f", m.label,
-        m.kind === "prestamo" ? "Préstamo" : "Abono",
-        m.amount, m.balance
-      ]);
+    d.loans.forEach((l) => prestamos.push([d.name, l.title, l.principal, l.paid || 0, loanBalance(l)]));
+  });
+
+  const movimientos = [["Persona", "Préstamo", "Fecha", "Concepto", "Tipo", "Monto", "Saldo"]];
+  state.debtors.forEach((d) => {
+    d.loans.forEach((l) => {
+      l.movements.forEach((m) => {
+        movimientos.push([d.name, l.title, m.date || "s/f", m.label, m.kind === "prestamo" ? "Préstamo" : "Abono", m.amount, m.balance]);
+      });
     });
   });
 
   const wb = XLSX.utils.book_new();
   const ws1 = XLSX.utils.aoa_to_sheet(resumen);
-  ws1["!cols"] = [{ wch: 16 }, { wch: 8 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 42 }];
+  ws1["!cols"] = [{ wch: 16 }, { wch: 8 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 42 }];
   XLSX.utils.book_append_sheet(wb, ws1, "Resumen");
-  const ws2 = XLSX.utils.aoa_to_sheet(movimientos);
-  ws2["!cols"] = [{ wch: 16 }, { wch: 10 }, { wch: 34 }, { wch: 10 }, { wch: 14 }, { wch: 14 }];
-  XLSX.utils.book_append_sheet(wb, ws2, "Movimientos");
+  const ws2 = XLSX.utils.aoa_to_sheet(prestamos);
+  ws2["!cols"] = [{ wch: 16 }, { wch: 24 }, { wch: 16 }, { wch: 14 }, { wch: 14 }];
+  XLSX.utils.book_append_sheet(wb, ws2, "Prestamos");
+  const ws3 = XLSX.utils.aoa_to_sheet(movimientos);
+  ws3["!cols"] = [{ wch: 16 }, { wch: 22 }, { wch: 10 }, { wch: 34 }, { wch: 10 }, { wch: 14 }, { wch: 14 }];
+  XLSX.utils.book_append_sheet(wb, ws3, "Movimientos");
 
   const filename = "prestamos-" + today() + ".xlsx";
   try {
@@ -566,7 +704,7 @@ async function exportExcel() {
       XLSX.writeFile(wb, filename);
     }
   } catch (err) {
-    if (err && err.name === "AbortError") return; // el usuario canceló el cuadro de guardado
+    if (err && err.name === "AbortError") return;
     XLSX.writeFile(wb, filename);
   }
 }
@@ -578,6 +716,7 @@ if ("serviceWorker" in navigator) {
   });
 }
 
+applyTheme(localStorage.getItem("prestamos_theme") || "default");
 load();
 render();
 </script>

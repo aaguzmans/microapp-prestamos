@@ -3,8 +3,9 @@
 Aplicación web progresiva (PWA, *Progressive Web App*) para llevar el registro personal de
 préstamos, abonos y saldos pendientes por deudor. **Se inicia vacía, sin datos de ejemplo**:
 cada quien agrega sus propios deudores desde cero. No usa servidor ni base de datos: los datos
-viven en el dispositivo; existe un botón para respaldarlos a Excel y otro para compartir el
-historial de cada deudor en PDF por WhatsApp.
+viven en el dispositivo; una persona puede tener varios préstamos separados, existe un botón
+para respaldar todo a Excel y otro para compartir el historial de cada préstamo en PDF por
+WhatsApp. La barra superior incluye un botón para cambiar entre cuatro temas de color.
 
 - **🌐 Demo publicada (GitHub Pages):** <https://aaguzmans.github.io/microapp-prestamos/>
 - **📦 Código fuente:** <https://github.com/aaguzmans/microapp-prestamos>
@@ -14,17 +15,21 @@ historial de cada deudor en PDF por WhatsApp.
 
 ## Capturas de pantalla
 
-| Registro vacío al iniciar | Nuevo deudor | Ficha de un deudor con saldo |
+| Registro vacío al iniciar | Nuevo deudor | Ficha con varios préstamos |
 | --- | --- | --- |
-| ![Pantalla principal vacía con totales en cero](assets/docs/pantalla-lista.png) | ![Formulario para agregar un deudor](assets/docs/pantalla-nuevo.png) | ![Ficha de deudor con saldo y botones de acción](assets/docs/pantalla-ficha.png) |
+| ![Pantalla principal vacía con totales en cero](assets/docs/pantalla-lista.png) | ![Formulario para agregar un deudor](assets/docs/pantalla-nuevo.png) | ![Persona con dos préstamos independientes](assets/docs/pantalla-ficha.png) |
 
-Agregar otro préstamo a una persona que ya existe (sube el saldo en vez de bajarlo):
+Préstamo aparte: crea una obligación nueva para la misma persona, sin mezclarla con el primer préstamo:
 
-![Modal para registrar un préstamo adicional sobre un deudor existente](assets/docs/pantalla-prestamo.png)
+![Modal para agregar un préstamo aparte](assets/docs/pantalla-prestamo.png)
 
-Historial completo de una persona con resumen, operaciones y botón para compartir PDF:
+Historial del préstamo seleccionado, con su propio PDF para compartir por WhatsApp:
 
-![Historial por deudor con botón Compartir PDF](assets/docs/pantalla-historial.png)
+![Historial de un préstamo con botón PDF](assets/docs/pantalla-historial.png)
+
+Tema nocturno disponible con el botón de colores de la barra superior:
+
+![Tema oscuro de la app](assets/docs/pantalla-tema.png)
 
 ---
 
@@ -37,16 +42,19 @@ Historial completo de una persona con resumen, operaciones y botón para compart
 - El botón **Vaciar registro** borra todos los datos guardados en ese dispositivo con confirmación.
 - Al agregar el primer deudor, la información se guarda de forma automática en el navegador.
 
-### 1.2 Cálculo del saldo por deudor
+### 1.2 Préstamos separados y saldo
+
+Cada persona puede tener varios préstamos independientes (segmentos):
 
 ```text
-Saldo pendiente = Préstamo inicial + Préstamo adicional − Abonos recibidos
+Saldo de un préstamo = Monto prestado − Abonos de ese préstamo
+Saldo de la persona  = Suma de los saldos de sus préstamos
 ```
 
-- **Préstamo inicial:** monto principal prestado la primera vez.
-- **Préstamo adicional:** acumula todas las veces que esa misma persona volvió a pedir dinero
-  después; no crea un deudor nuevo, aumenta el saldo de la ficha existente.
-- **Abonos recibidos:** total de pagos realizados; restan del saldo.
+- **Préstamo aparte:** obligación nueva e independiente para la misma persona; sus abonos no
+  se mezclan con los del primer préstamo.
+- **Aumentar:** suma más dinero al mismo préstamo; el saldo de ese segmento sube.
+- **Abono:** paga contra el préstamo seleccionado; solo baja ese segmento.
 
 Las monedas se mantienen separadas: **dólares (USD, `$`)** y **colones costarricenses (CRC, `₡`)**.
 Los totales nunca mezclan ambas divisas.
@@ -62,81 +70,81 @@ Cuatro tarjetas de resumen:
 | Deudores con saldo | Cuántas personas tienen saldo mayor a cero. |
 | Abonos recibidos (₡) | Total de pagos registrados en colones. |
 
-Debajo, una tarjeta por cada deudor con nombre, insignia de moneda, saldo grande, desglose
-(préstamo inicial, adicional, abonos), fecha comprometida de pago, nota y botones de acción.
+Debajo, una tarjeta por cada deudor con su saldo total y una caja por cada préstamo: nombre
+del préstamo, monto prestado, abonos y saldo. Cada caja tiene sus propios botones de abono,
+aumento, historial y eliminación; la tarjeta también guarda la fecha de pago y la nota general.
 
 ### 1.4 Flujo de uso
 
 1. **Agregar deudor:** botón **Nuevo** (icono `+`); captura nombre, moneda, préstamo inicial,
-   fecha de pago opcional y nota. Se crea el primer movimiento (préstamo inicial).
-2. **Registrar abono:** en la ficha, botón **Abono** (icono de entrada); captura monto, fecha
-   (hoy por defecto) y nota opcional. Al guardar: el total de abonos sube, el saldo baja y el
-   movimiento se agrega al historial con su saldo corrido.
-3. **Registrar préstamo:** si la misma persona vuelve a pedir dinero, botón **Préstamo**
-   (icono de salida); captura monto, fecha y nota. Al guardar: el saldo **sube**, el campo
-   *Préstamo adicional* se acumula y el movimiento queda con signo `+`. Usa esta acción en
-   lugar de crear otro deudor con el mismo nombre.
-4. **Ver historial:** botón **Historial** (icono de reloj; visible a partir de dos operaciones);
-   muestra el resumen de la ficha y la lista completa de préstamos y abonos, cada línea con
-   etiqueta *Préstamo* o *Abono*, monto con signo `+`/`−`, concepto y saldo corrido.
-5. **Compartir PDF:** dentro del historial, botón **PDF** (icono de compartir); ver sección 1.5.
-6. **Eliminar un deudor:** botón con icono de papelera y confirmación.
-7. **Vaciar registro:** botón **Vaciar** de la barra superior; borra todo el contenido local.
-8. **Exportar a Excel:** botón **Excel** de la barra superior; ver sección 1.6.
+   fecha de pago opcional y nota. Se crea el *Préstamo 1* con su primer movimiento.
+2. **Préstamo aparte:** botón **Préstamo aparte** de la tarjeta; captura nombre opcional del
+   préstamo, monto, fecha y nota. Crea un segmento independiente para esa misma persona.
+3. **Abono dirigido:** en la caja del préstamo, botón **Abono**; el pago solo resta de ese
+   préstamo y registra su saldo corrido.
+4. **Aumentar un préstamo:** botón **Aumentar** sobre el mismo préstamo; suma dinero a esa
+   obligación y el saldo sube con signo `+`.
+5. **Historial y PDF:** botón **Historial** de cada préstamo; en el modal, botón **PDF** para
+   ese préstamo específico (ver sección 1.5).
+6. **Eliminar:** la papelera de cada caja borra ese préstamo; la papelera de la tarjeta borra
+   a la persona con todos sus préstamos. **Vaciar** borra todo el registro local.
+7. **Exportar a Excel:** botón **Excel** de la barra superior; ver sección 1.6.
 
-### 1.5 Historial por deudor y PDF para compartir por WhatsApp
+### 1.5 Historial por préstamo y PDF para compartir por WhatsApp
 
-El botón **Historial** de cada ficha abre el detalle completo de esa persona (no de todo el
-registro):
+El botón **Historial** de cada caja abre el detalle de ese préstamo (no mezcla los demás
+préstamos de la persona):
 
-- Encabezado con préstamo inicial, préstamos adicionales, total de abonos y saldo actual.
-- Lista en orden de registro: fecha, etiqueta **Préstamo** (azul, suma) o **Abono** (verde,
-  resta), nota del movimiento, monto y saldo después de cada operación.
-- Pie con totales de abonos, préstamos adicionales y saldo final.
+- Encabezado con monto prestado, total de abonos y saldo pendiente.
+- Lista en orden de registro: etiqueta **Préstamo** (azul, suma) o **Abono** (verde, resta),
+  fecha, concepto, monto con signo `+`/`−` y saldo después de cada operación.
+- Pie con total de abonos, monto prestado y saldo final.
 
-El botón **PDF** (icono de compartir) genera un archivo `historial-nombre-deudor-AAAA-MM-DD.pdf` con
+El botón **PDF** genera `historial-nombre-persona-nombre-prestamo-AAAA-MM-DD.pdf` con
 encabezado, resumen, tabla (Fecha, Tipo, Concepto, Monto, Saldo) y totales:
 
-- En celulares compatibles con la API nativa de compartir archivos (Android Chrome, la mayoría
-  de navegadores modernos) aparece el menú del sistema; se elige **WhatsApp** (también puede
-  enviarse por correo u otra aplicación).
-- En navegadores que no permiten compartir archivos directamente, el PDF se descarga al
-  dispositivo y se adjunta manualmente en el chat de WhatsApp.
+- En celulares compatibles con la API nativa de compartir archivos aparece el menú del
+  sistema; se elige **WhatsApp** (también puede enviarse por correo u otra aplicación).
+- En navegadores que no permiten compartir archivos directamente, el PDF se descarga y se
+  adjunta manualmente en el chat.
 - La librería **jsPDF** se carga desde CDN; la primera visita con conexión la descarga y queda
   en caché para usos posteriores.
 
 ### 1.6 Exportar a Excel (respaldo)
 
-El botón verde **Excel** genera un libro `.xlsx` con dos hojas:
+El botón **Excel** genera un libro `.xlsx` con tres hojas:
 
-- **Resumen:** una fila por deudor con nombre, moneda, préstamo inicial, préstamo adicional
-  (acumula todos los nuevos préstamos de esa persona), abonos recibidos, saldo pendiente,
-  próximo pago y notas; al final los totales de pendiente en USD y en CRC.
-- **Movimientos:** una fila por operación con persona, fecha, concepto, tipo (Préstamo/Abono),
-  monto y saldo corrido.
+- **Resumen:** una fila por persona con moneda, total prestado, abonos, saldo pendiente,
+  próximo pago y nota; al final los totales de pendiente en USD y CRC.
+- **Prestamos:** una fila por cada préstamo independiente con persona, nombre del préstamo,
+  monto prestado, abonos y saldo.
+- **Movimientos:** una fila por operación con persona, préstamo, fecha, concepto, tipo
+  (Préstamo/Abono), monto y saldo corrido.
 
 Detalles del guardado:
 
 - Nombre del archivo: `prestamos-AAAA-MM-DD.xlsx` (fecha del día de exportación).
 - En navegadores de escritorio compatibles con *File System Access* (Chrome, Edge) el sistema
-  operativo muestra el cuadro para elegir carpeta y nombre del archivo.
-- En navegadores sin esa API (iOS Safari, varios navegadores Android) el archivo se descarga
-  directamente a la carpeta de descargas del dispositivo.
-- La generación usa la librería **SheetJS (`xlsx`)** cargada desde CDN; la primera carga de la
-  página requiere conexión para bajarla. La app en sí funciona sin conexión después de la primera visita.
+  muestra el cuadro para elegir carpeta y nombre.
+- En navegadores sin esa API el archivo se descarga directamente a las descargas del dispositivo.
+- La generación usa **SheetJS (`xlsx`)** desde CDN; la primera carga requiere conexión y luego
+  queda en caché.
 
 ### 1.7 Dónde se guardan los datos
 
 - Clave de `localStorage`: **`prestamos_pwa_v2`**.
 - Persisten al cerrar el navegador; son locales al dispositivo/navegador y no se sincronizan
   entre varios equipos.
+- Los registros guardados con versiones anteriores (`prestamos_pwa_v2`) se convierten
+  automáticamente al abrir la app: cada deudor pasa a tener su primer préstamo y mantiene su
+  saldo, abonos e historial.
 - No se suben al repositorio de GitHub: el código no contiene datos del usuario; el Excel es
   el respaldo manual que el usuario guarda donde quiera.
 
 ### 1.8 Modo offline e instalación (PWA)
 
 - `manifest.webmanifest` define nombre, colores, orientación vertical e íconos de 192 y 512 px.
-- `sw.js` (service worker, caché `prestamos-pwa-v4`) guarda la página, el manifest, los íconos
+- `sw.js` (service worker, caché `prestamos-pwa-v5`) guarda la página, el manifest, los íconos
   y las dos librerías de CDN (Excel y PDF); la primera visita con conexión queda disponible sin
   conexión.
 - Instalación: en Chrome/Android, menú **⋮ → Agregar a pantalla de inicio**; en iOS Safari,
@@ -144,16 +152,30 @@ Detalles del guardado:
 - El service worker solo opera en `https://` o `localhost`; en desarrollo local se sirve con
   un servidor pequeño (ver sección 4).
 
-### 1.9 Diseño adaptable e iconos
+### 1.9 Diseño adaptable, modales e iconos
 
-- La interfaz usa espaciados, radios y tipados escalables (`clamp`) para que los totales, tarjetas
-  y botones no se rompan en pantallas angostas; no hay desplazamiento horizontal en teléfonos de
-  ~360–390 px ni en escritorio.
-- Los botones combinan icono y etiqueta corta; la eliminación de deudor usa solo el icono de
-  papelera para reducir texto. El modal de captura se muestra como hoja inferior en móvil y
-  centrado en pantallas grandes.
-- En pantallas de al menos 720 px las tarjetas pasan a una rejilla de dos columnas; en móvil se
-  apilan en una sola columna.
+- La interfaz usa espaciados, radios y tipados escalables (`clamp`) para que totales, tarjetas
+  y botones no se rompan en pantallas angostas; no hay desplazamiento horizontal a 360, 390 px
+  ni en escritorio.
+- Los campos de captura usan `font-size: 16px` en móvil para que el navegador no acerque la
+  pantalla al escribir; el panel queda con altura máxima y desplazamiento interno, y el fondo
+  se bloquea mientras está abierto.
+- Los botones combinan icono y etiqueta corta; las eliminaciones usan solo la papelera. El modal
+  es hoja inferior en móvil y centrado en pantallas grandes.
+- En pantallas de al menos 720 px las tarjetas pasan a dos columnas; en móvil se apilan.
+
+### 1.10 Temas de color
+
+El botón de colores en la barra superior recorre cuatro paletas armoniosas:
+
+1. **Azul** (predeterminado).
+2. **Océano** (turquesa y ámbar).
+3. **Atardecer** (rosa y naranja).
+4. **Noche** (fondo oscuro con azul y verde suaves).
+
+La elección se guarda en `localStorage` con la clave `prestamos_theme` y se conserva al cerrar
+la app; los colores están centralizados en variables CSS bajo `:root` y los selectores
+`[data-theme="ocean"]`, `[data-theme="sunset"]` y `[data-theme="noche"]`.
 
 ---
 
@@ -172,7 +194,8 @@ microapp-prestamos/
 │       ├── pantalla-nuevo.png
 │       ├── pantalla-ficha.png
 │       ├── pantalla-prestamo.png
-│       └── pantalla-historial.png
+│       ├── pantalla-historial.png
+│       └── pantalla-tema.png
 ├── .nojekyll             # Indica a GitHub Pages que no procese con Jekyll
 ├── publicar.sh           # Asistente opcional para crear el repo y activar Pages
 ├── INSTRUCCIONES.md      # Pasos manuales de publicación
@@ -187,20 +210,26 @@ microapp-prestamos/
 
 ## 3. Modelo de datos (esquema)
 
-Cada deudor en `state.debtors[]` sigue esta forma (el arrancador inicial es un arreglo vacío):
+Cada deudor en `state.debtors[]` posee un arreglo de préstamos independientes:
 
 ```json
 {
   "id": "d-ab12c3",
   "name": "Ejemplo",
   "currency": "CRC",
-  "principal": 25000,
-  "extra": 0,
-  "paid": 0,
   "due": "15 de diciembre",
   "note": "…",
-  "movements": [
-    { "date": "2026-12-08", "label": "Préstamo inicial", "kind": "prestamo", "amount": 25000, "balance": 25000 }
+  "loans": [
+    {
+      "id": "l-01",
+      "title": "Préstamo familiar",
+      "principal": 70000,
+      "paid": 20000,
+      "movements": [
+        { "date": "2026-12-08", "label": "Préstamo inicial", "kind": "prestamo", "amount": 70000, "balance": 70000 },
+        { "date": "2026-12-09", "label": "Pago", "kind": "abono", "amount": 20000, "balance": 50000 }
+      ]
+    }
   ]
 }
 ```
@@ -210,20 +239,23 @@ Cada deudor en `state.debtors[]` sigue esta forma (el arrancador inicial es un a
 | `id` | texto | Identificador único del deudor. |
 | `name` | texto | Nombre visible en la tarjeta. |
 | `currency` | `USD` \| `CRC` | Moneda; define el formato de los montos. |
-| `principal` | número | Préstamo inicial. |
-| `extra` | número | Préstamos adicionales acumulados sobre el mismo deudor. |
-| `paid` | número | Suma de abonos registrados. |
-| `due` | texto | Fecha o compromiso de pago mostrado como etiqueta. |
-| `note` | texto | Comentario libre debajo del saldo. |
-| `movements[]` | arreglo | Historial ordenado de operaciones. |
+| `due` | texto | Fecha o compromiso de pago general. |
+| `note` | texto | Comentario libre de la persona. |
+| `loans[]` | arreglo | Préstamos independientes de esa persona. |
+| `loans[].id` | texto | Identificador del préstamo. |
+| `loans[].title` | texto | Nombre visible del segmento. |
+| `loans[].principal` | número | Monto prestado en ese segmento (crece con *Aumentar*). |
+| `loans[].paid` | número | Suma de abonos dirigidos a ese préstamo. |
+| `loans[].movements[]` | arreglo | Historial ordenado de ese préstamo. |
 | `movements[].kind` | `prestamo` \| `abono` | Suma (`+`) o resta (`−`). |
-| `movements[].amount` | número | Monto de la operación en la moneda del deudor. |
+| `movements[].amount` | número | Monto de la operación en la moneda de la persona. |
 | `movements[].balance` | número | Saldo corrido después de esa operación. |
 
 Cálculo en código:
 
 ```js
-const balance = (d) => d.principal + d.extra - d.paid;
+const loanBalance = (l) => l.principal - l.paid;
+const debtorBalance = (d) => d.loans.reduce((s, l) => s + loanBalance(l), 0);
 ```
 
 ---
@@ -271,8 +303,9 @@ El script opcional `publicar.sh` crea el repositorio, hace push y activa Pages c
 | --- | --- |
 | Formatos de moneda | Funciones `fmtUSD` y `fmtCRC` en `index.html`. |
 | Columnas y hojas del Excel exportado | Función `exportExcel()` en `index.html`. |
-| Contenido y diseño del PDF de un deudor | Funciones `buildHistoryPDF()` y `shareHistoryPDF()` en `index.html`. |
-| Nombre corto de la app, colores e íconos | `manifest.webmanifest` (`name`, `theme_color`, `icons`). |
+| Contenido y diseño del PDF de un préstamo | Funciones `buildHistoryPDF()` y `shareHistoryPDF()` en `index.html`. |
+| Paletas y ciclo de temas | Bloque de variables CSS `:root` / `[data-theme]` y funciones `applyTheme()`, `cycleTheme()`. |
+| Nombre corto de la app e íconos | `manifest.webmanifest` (`name`, `icons`). |
 | Nombre de la caché offline | Constante `CACHE_NAME` en `sw.js` (cambiarla en cada versión para invalidar la caché vieja). |
 | Textos de ayuda y mensajes | Bloque de HTML y funciones de modal en `index.html`. |
 
@@ -284,7 +317,8 @@ El script opcional `publicar.sh` crea el repositorio, hace push y activa Pages c
   celulares ni copia automática en la nube: el Excel es el respaldo manual.
 - No hay backend, usuarios ni contraseñas; cualquiera que abra la URL usa la app con sus datos
   locales, que son independientes por dispositivo.
-- Los abonos aceptan montos positivos; no se valida que no excedan el saldo.
+- Los abonos aceptan montos positivos; no se valida que no excedan el saldo de ese préstamo.
+- El selector de tema es local: cada dispositivo conserva su paleta elegida.
 - La librería de Excel y la de PDF se cargan desde CDN: la primera carga requiere conexión para
   bajarlas; sin conexión en esa primera carga el aviso indica que se reintente más tarde.
 - El envío directo del PDF a WhatsApp usa la API nativa de compartir archivos; si el navegador
