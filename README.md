@@ -17,6 +17,10 @@ viven en el dispositivo y existe un botón para respaldarlos a Excel.
 | --- | --- | --- |
 | ![Pantalla principal vacía con totales en cero](assets/docs/pantalla-lista.png) | ![Formulario para agregar un deudor](assets/docs/pantalla-nuevo.png) | ![Ficha de deudor con saldo y botones de acción](assets/docs/pantalla-ficha.png) |
 
+Agregar otro préstamo a una persona que ya existe (sube el saldo en vez de bajarlo):
+
+![Modal para registrar un préstamo adicional sobre un deudor existente](assets/docs/pantalla-prestamo.png)
+
 ---
 
 ## 1. Cómo funciona
@@ -34,8 +38,9 @@ viven en el dispositivo y existe un botón para respaldarlos a Excel.
 Saldo pendiente = Préstamo inicial + Préstamo adicional − Abonos recibidos
 ```
 
-- **Préstamo inicial:** monto principal prestado.
-- **Préstamo adicional:** préstamos extra que se suman después.
+- **Préstamo inicial:** monto principal prestado la primera vez.
+- **Préstamo adicional:** acumula todas las veces que esa misma persona volvió a pedir dinero
+  después; no crea un deudor nuevo, aumenta el saldo de la ficha existente.
 - **Abonos recibidos:** total de pagos realizados; restan del saldo.
 
 Las monedas se mantienen separadas: **dólares (USD, `$`)** y **colones costarricenses (CRC, `₡`)**.
@@ -62,19 +67,23 @@ Debajo, una tarjeta por cada deudor con nombre, insignia de moneda, saldo grande
 2. **Registrar abono:** en la ficha, botón *Registrar abono*; captura monto, fecha (hoy por
    defecto) y nota opcional. Al guardar: el total de abonos sube, el saldo baja y el movimiento
    se agrega al historial con su saldo corrido.
-3. **Ver movimientos:** botón *Movimientos* (visible a partir del segundo movimiento); cada
+3. **Registrar préstamo:** si la misma persona vuelve a pedir dinero, botón *Registrar préstamo*;
+   captura monto, fecha y nota. Al guardar: el saldo **sube**, el campo *Préstamo adicional* se
+   acumula y el movimiento queda con signo `+`. Usa esta acción en lugar de crear otro deudor
+   con el mismo nombre.
+4. **Ver movimientos:** botón *Movimientos* (visible a partir del segundo movimiento); cada
    línea muestra fecha, concepto, monto (`+` préstamo en azul, `−` abono en verde) y saldo.
-4. **Eliminar un deudor:** botón *Eliminar* con confirmación.
-5. **Vaciar registro:** borra todo el contenido local de una vez.
-6. **Exportar a Excel:** botón *⬇ Exportar Excel*; ver sección 1.5.
+5. **Eliminar un deudor:** botón *Eliminar* con confirmación.
+6. **Vaciar registro:** borra todo el contenido local de una vez.
+7. **Exportar a Excel:** botón *⬇ Exportar Excel*; ver sección 1.5.
 
 ### 1.5 Exportar a Excel (respaldo)
 
 El botón verde **⬇ Exportar Excel** genera un libro `.xlsx` con dos hojas:
 
-- **Resumen:** una fila por deudor con nombre, moneda, préstamo inicial, préstamo adicional,
-  abonos recibidos, saldo pendiente, próximo pago y notas; al final los totales de pendiente
-  en USD y en CRC.
+- **Resumen:** una fila por deudor con nombre, moneda, préstamo inicial, préstamo adicional
+  (acumula todos los nuevos préstamos de esa persona), abonos recibidos, saldo pendiente,
+  próximo pago y notas; al final los totales de pendiente en USD y en CRC.
 - **Movimientos:** una fila por operación con persona, fecha, concepto, tipo (Préstamo/Abono),
   monto y saldo corrido.
 
@@ -159,7 +168,7 @@ Cada deudor en `state.debtors[]` sigue esta forma (el arrancador inicial es un a
 | `name` | texto | Nombre visible en la tarjeta. |
 | `currency` | `USD` \| `CRC` | Moneda; define el formato de los montos. |
 | `principal` | número | Préstamo inicial. |
-| `extra` | número | Préstamo adicional. |
+| `extra` | número | Préstamos adicionales acumulados sobre el mismo deudor. |
 | `paid` | número | Suma de abonos registrados. |
 | `due` | texto | Fecha o compromiso de pago mostrado como etiqueta. |
 | `note` | texto | Comentario libre debajo del saldo. |

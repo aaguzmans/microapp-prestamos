@@ -58,6 +58,7 @@
   .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
   .btn-sm { padding: 8px 12px; font-size: 13px; border-radius: 9px; }
   .btn-abono { background: #2E9E6B; color: #fff; }
+  .btn-prestamo { background: #EAF0FA; color: #1F4E8C; border: 1px solid #C9D8F2; }
   .btn-mov { background: #EAF0FA; color: #1F4E8C; }
   .btn-del { background: #fff; color: #B23B3B; border: 1px solid #F0C9C9; margin-left: auto; }
   .modal[hidden] { display: none; }
@@ -180,6 +181,7 @@ function cardHTML(d) {
       (d.note ? '<p class="note">' + esc(d.note) + "</p>" : "") +
       '<div class="actions">' +
         '<button class="btn btn-sm btn-abono" type="button" onclick="uiAbono(\'' + d.id + '\')">Registrar abono</button>' +
+        '<button class="btn btn-sm btn-prestamo" type="button" onclick="uiPrestamo(\'' + d.id + '\')">Registrar préstamo</button>' +
         movBtn +
         '<button class="btn btn-sm btn-del" type="button" onclick="removeDebtor(\'' + d.id + '\')">Eliminar</button>' +
       "</div>" +
@@ -227,6 +229,44 @@ function saveAbono(id) {
     date: date,
     label: note || "Abono",
     kind: "abono",
+    amount: amount,
+    balance: newBal
+  });
+  save(); closeModal(); render();
+}
+
+/* ===================== Nuevo préstamo a un deudor existente ===================== */
+function uiPrestamo(id) {
+  const d = state.debtors.find((x) => x.id === id);
+  if (!d) return;
+  const cur = d.currency === "USD" ? "USD ($)" : "colones (₡)";
+  openModal(
+    "<h2>Registrar préstamo · " + esc(d.name) + "</h2>" +
+    '<div class="field"><label>Monto del nuevo préstamo en ' + cur + "</label>" +
+      '<input type="number" inputmode="decimal" min="0" step="any" id="prMonto" placeholder="0.00"></div>' +
+    '<div class="field"><label>Fecha</label>' +
+      '<input type="date" id="prFecha" value="' + today() + '"></div>' +
+    '<div class="field"><label>Nota (opcional)</label>' +
+      '<textarea id="prNota" placeholder="Ej. préstamo adicional para emergencia"></textarea></div>' +
+    '<div class="modal-actions">' +
+      '<button class="btn btn-ghost" type="button" onclick="closeModal()">Cancelar</button>' +
+      '<button class="btn btn-primary" type="button" onclick="savePrestamo(\'' + id + '\')">Guardar préstamo</button>' +
+    "</div>"
+  );
+}
+function savePrestamo(id) {
+  const d = state.debtors.find((x) => x.id === id);
+  const amount = parseFloat($("#prMonto").value);
+  if (!d || !(amount > 0)) { alert("Ingresa un monto mayor a 0."); return; }
+  const date = $("#prFecha").value || today();
+  const note = $("#prNota").value.trim();
+  const lastBal = d.movements.length ? d.movements[d.movements.length - 1].balance : balance(d);
+  d.extra = (d.extra || 0) + amount;
+  const newBal = lastBal + amount;
+  d.movements.push({
+    date: date,
+    label: note || "Préstamo adicional",
+    kind: "prestamo",
     amount: amount,
     balance: newBal
   });
