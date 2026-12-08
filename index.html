@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es-CR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4472C4">
+<title>Préstamos y abonos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="prefetch" href="sw.js">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #F4F7FB;
+    color: #1F2937;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: #4472C4; color: #fff;
+    padding: 14px 16px;
+    box-shadow: 0 2px 8px rgba(30, 60, 120, .18);
+  }
+  .topbar h1 { margin: 0; font-size: 18px; font-weight: 700; }
+  .topbar p { margin: 3px 0 0; font-size: 12px; opacity: .88; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 16px 14px 70px; }
+  .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .stat { background: #fff; border-radius: 14px; padding: 12px 14px; box-shadow: 0 1px 4px rgba(30, 60, 120, .08); }
+  .stat .label { display: block; font-size: 12px; color: #64748b; }
+  .stat .value { display: block; font-size: 19px; font-weight: 800; margin-top: 5px; }
+  .stat.usd .value { color: #1F4E8C; }
+  .stat.crc .value { color: #0F7A4D; }
+  .stat.muted .value { color: #475569; font-size: 17px; }
+  .toolbar { display: flex; gap: 10px; margin-bottom: 14px; }
+  .btn { appearance: none; border: 0; border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .btn-primary { background: #4472C4; color: #fff; flex: 1; }
+  .btn-ghost { background: #fff; color: #4472C4; border: 1px solid #C9D8F2; }
+  .card { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(30, 60, 120, .08); }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card-head h3 { margin: 0; font-size: 16px; }
+  .badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #EAF0FA; color: #1F4E8C; white-space: nowrap; }
+  .badge.crc { background: #E6F6EE; color: #0F7A4D; }
+  .balance { margin: 10px 0 6px; }
+  .balance .lbl { display: block; font-size: 12px; color: #64748b; }
+  .balance .val { display: block; font-size: 24px; font-weight: 800; color: #1F2937; }
+  .rows { font-size: 13px; }
+  .rows .row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-top: 1px dashed #E5ECF6; }
+  .rows .row span:first-child { color: #64748b; }
+  .rows .row span:last-child { font-weight: 600; }
+  .due { display: inline-block; margin: 8px 0 0; font-size: 12px; background: #FFF2CC; color: #8A6D00; padding: 4px 10px; border-radius: 8px; }
+  .note { font-size: 12px; color: #5B6B82; margin: 8px 0 0; line-height: 1.45; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+  .btn-sm { padding: 8px 12px; font-size: 13px; border-radius: 9px; }
+  .btn-abono { background: #2E9E6B; color: #fff; }
+  .btn-mov { background: #EAF0FA; color: #1F4E8C; }
+  .btn-del { background: #fff; color: #B23B3B; border: 1px solid #F0C9C9; margin-left: auto; }
+  .modal[hidden] { display: none; }
+  .modal { position: fixed; inset: 0; background: rgba(20, 35, 60, .45); display: flex; align-items: flex-end; justify-content: center; z-index: 30; }
+  @media (min-width: 560px) { .modal { align-items: center; } }
+  .modal-panel { background: #fff; width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 18px; max-height: 86vh; overflow: auto; }
+  @media (min-width: 560px) { .modal-panel { border-radius: 18px; } }
+  .modal-panel h2 { margin: 0 0 14px; font-size: 16px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: #64748b; margin-bottom: 5px; font-weight: 600; }
+  .field input, .field select, .field textarea { width: 100%; padding: 10px 12px; border: 1px solid #D5DFEC; border-radius: 10px; font-size: 14px; font-family: inherit; background: #fff; }
+  .field textarea { resize: vertical; min-height: 56px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 14px; }
+  .modal-actions .btn { flex: 1; }
+  .mov { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid #EEF2F8; font-size: 13px; }
+  .mov:last-child { border-bottom: 0; }
+  .mov .when { color: #64748b; min-width: 58px; }
+  .mov .what { flex: 1; }
+  .mov .amt-pre { color: #1F4E8C; font-weight: 700; white-space: nowrap; }
+  .mov .amt-ab { color: #0F7A4D; font-weight: 700; white-space: nowrap; }
+  .mov .bal { color: #475569; min-width: 86px; text-align: right; }
+  .empty { text-align: center; color: #8A97A8; font-size: 14px; padding: 30px 0; }
+  .hint { font-size: 12px; color: #8A97A8; text-align: center; margin: 18px 0 0; line-height: 1.5; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <h1>Préstamos y abonos</h1>
+  <p>Registro personal de lo que te deben · funciona sin conexión</p>
+</header>
+
+<main class="wrap">
+  <section class="totals" id="totals"></section>
+
+  <div class="toolbar">
+    <button class="btn btn-primary" type="button" onclick="uiNewDebtor()">＋ Nuevo deudor</button>
+    <button class="btn btn-ghost" type="button" onclick="resetData()">Restablecer</button>
+  </div>
+
+  <section id="list"></section>
+
+  <p class="hint">Para instalar la app: en Chrome usa el menú ⋮ → «Agregar a pantalla de inicio». Los datos se guardan en este dispositivo.</p>
+</main>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-panel" id="modalPanel"></div>
+</div>
+
+<script>
+"use strict";
+
+/* ===================== Estado y datos de ejemplo ===================== */
+const STORE_KEY = "prestamos_pwa_v1";
+
+const SEED = [
+  {
+    id: "alexandra", name: "Alexandra", currency: "USD",
+    principal: 500, extra: 400, paid: 0,
+    due: "Sin fecha indicada",
+    note: "Préstamo inicial de $500 (equiv. a ₡245,272) más $400 adicionales.",
+    movements: [
+      { date: "", label: "Préstamo inicial", kind: "prestamo", amount: 500, balance: 500 },
+      { date: "", label: "Préstamo adicional", kind: "prestamo", amount: 400, balance: 900 }
+    ]
+  },
+  {
+    id: "anderson", name: "Anderson", currency: "CRC",
+    principal: 150000, extra: 40000, paid: 80000,
+    due: "—",
+    note: "Adicional de ₡40,000 para pagarle a Esteban. Abonos: ₡50,000 + tres de ₡10,000.",
+    movements: [
+      { date: "s/f", label: "Préstamo inicial", kind: "prestamo", amount: 150000, balance: 150000 },
+      { date: "s/f", label: "Abono", kind: "abono", amount: 50000, balance: 100000 },
+      { date: "s/f", label: "Préstamo adicional (Esteban)", kind: "prestamo", amount: 40000, balance: 140000 },
+      { date: "19-08", label: "Abono", kind: "abono", amount: 10000, balance: 130000 },
+      { date: "30-09", label: "Abono", kind: "abono", amount: 10000, balance: 120000 },
+      { date: "26-10", label: "Abono", kind: "abono", amount: 10000, balance: 110000 }
+    ]
+  },
+  {
+    id: "naika", name: "Naika", currency: "CRC",
+    principal: 105000, extra: 0, paid: 0,
+    due: "15 de diciembre",
+    note: "Me paga a los 15 días de diciembre.",
+    movements: [
+      { date: "", label: "Préstamo inicial", kind: "prestamo", amount: 105000, balance: 105000 }
+    ]
+  },
+  {
+    id: "joseph", name: "Joseph", currency: "CRC",
+    principal: 18000, extra: 0, paid: 0,
+    due: "Miércoles 9 dic 2026",
+    note: "Dice que pagará ₡25,000 el miércoles (sobre ₡18,000 prestados).",
+    movements: [
+      { date: "", label: "Préstamo inicial", kind: "prestamo", amount: 18000, balance: 18000 }
+    ]
+  }
+];
+
+let state = { debtors: [] };
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) { state = JSON.parse(raw); return; }
+  } catch (e) { /* almacenamiento no disponible: usar memoria */ }
+  state = { debtors: JSON.parse(JSON.stringify(SEED)) };
+}
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* sin persistencia */ }
+}
+
+/* ===================== Utilidades ===================== */
+const $ = (sel) => document.querySelector(sel);
+const balance = (d) => d.principal + d.extra - d.paid;
+function fmtUSD(n) { return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fmtCRC(n) { return "₡" + Math.round(Number(n)).toLocaleString("es-CR"); }
+function fmtMoney(d, n) { return d.currency === "USD" ? fmtUSD(n) : fmtCRC(n); }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function today() { return new Date().toISOString().slice(0, 10); }
+function uid() { return "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+/* ===================== Render ===================== */
+function render() {
+  const usd = state.debtors.filter((d) => d.currency === "USD").reduce((s, d) => s + balance(d), 0);
+  const crc = state.debtors.filter((d) => d.currency === "CRC").reduce((s, d) => s + balance(d), 0);
+  const active = state.debtors.filter((d) => balance(d) > 0).length;
+  const paidCrc = state.debtors.filter((d) => d.currency === "CRC").reduce((s, d) => s + d.paid, 0);
+
+  $("#totals").innerHTML = [
+    '<div class="stat usd"><span class="label">Pendiente en USD</span><span class="value">' + fmtUSD(usd) + "</span></div>",
+    '<div class="stat crc"><span class="label">Pendiente en colones</span><span class="value">' + fmtCRC(crc) + "</span></div>",
+    '<div class="stat muted"><span class="label">Deudores con saldo</span><span class="value">' + active + "</span></div>",
+    '<div class="stat muted"><span class="label">Abonos recibidos (₡)</span><span class="value">' + fmtCRC(paidCrc) + "</span></div>"
+  ].join("");
+
+  const list = $("#list");
+  if (!state.debtors.length) {
+    list.innerHTML = '<p class="empty">No hay deudores registrados.</p>';
+    return;
+  }
+  list.innerHTML = state.debtors.map(cardHTML).join("");
+}
+
+function cardHTML(d) {
+  const bal = balance(d);
+  const badge = d.currency === "USD" ? '<span class="badge">USD</span>' : '<span class="badge crc">CRC ₡</span>';
+  const movCount = d.movements.length;
+  const movBtn = movCount > 1
+    ? '<button class="btn btn-sm btn-mov" type="button" onclick="uiMovements(\'' + d.id + '\')">Movimientos</button>'
+    : "";
+  return (
+    '<article class="card">' +
+      '<div class="card-head"><h3>' + esc(d.name) + "</h3>" + badge + "</div>" +
+      '<div class="balance"><span class="lbl">Saldo pendiente</span><span class="val">' + fmtMoney(d, bal) + "</span></div>" +
+      '<div class="rows">' +
+        '<div class="row"><span>Préstamo inicial</span><span>' + fmtMoney(d, d.principal) + "</span></div>" +
+        (d.extra ? '<div class="row"><span>Préstamo adicional</span><span>' + fmtMoney(d, d.extra) + "</span></div>" : "") +
+        '<div class="row"><span>Abonos recibidos</span><span>' + fmtMoney(d, d.paid) + "</span></div>" +
+      "</div>" +
+      (d.due ? '<div><span class="due">Pago: ' + esc(d.due) + "</span></div>" : "") +
+      (d.note ? '<p class="note">' + esc(d.note) + "</p>" : "") +
+      '<div class="actions">' +
+        '<button class="btn btn-sm btn-abono" type="button" onclick="uiAbono(\'' + d.id + '\')">Registrar abono</button>' +
+        movBtn +
+        '<button class="btn btn-sm btn-del" type="button" onclick="removeDebtor(\'' + d.id + '\')">Eliminar</button>' +
+      "</div>" +
+    "</article>"
+  );
+}
+
+/* ===================== Modal genérico ===================== */
+function openModal(html) {
+  $("#modalPanel").innerHTML = html;
+  $("#modal").hidden = false;
+}
+function closeModal() { $("#modal").hidden = true; $("#modalPanel").innerHTML = ""; }
+$("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
+
+/* ===================== Registrar abono ===================== */
+function uiAbono(id) {
+  const d = state.debtors.find((x) => x.id === id);
+  if (!d) return;
+  const cur = d.currency === "USD" ? "USD ($)" : "colones (₡)";
+  openModal(
+    "<h2>Registrar abono · " + esc(d.name) + "</h2>" +
+    '<div class="field"><label>Monto en ' + cur + "</label>" +
+      '<input type="number" inputmode="decimal" min="0" step="any" id="abMonto" placeholder="0.00"></div>' +
+    '<div class="field"><label>Fecha</label>' +
+      '<input type="date" id="abFecha" value="' + today() + '"></div>' +
+    '<div class="field"><label>Nota (opcional)</label>' +
+      '<textarea id="abNota" placeholder="Ej. abono quincenal"></textarea></div>' +
+    '<div class="modal-actions">' +
+      '<button class="btn btn-ghost" type="button" onclick="closeModal()">Cancelar</button>' +
+      '<button class="btn btn-primary" type="button" onclick="saveAbono(\'' + id + '\')">Guardar abono</button>' +
+    "</div>"
+  );
+}
+function saveAbono(id) {
+  const d = state.debtors.find((x) => x.id === id);
+  const amount = parseFloat($("#abMonto").value);
+  if (!d || !(amount > 0)) { alert("Ingresa un monto mayor a 0."); return; }
+  const date = $("#abFecha").value || today();
+  const note = $("#abNota").value.trim();
+  const lastBal = d.movements.length ? d.movements[d.movements.length - 1].balance : balance(d);
+  d.paid = (d.paid || 0) + amount;
+  const newBal = lastBal - amount;
+  d.movements.push({
+    date: date,
+    label: note || "Abono",
+    kind: "abono",
+    amount: amount,
+    balance: newBal
+  });
+  save(); closeModal(); render();
+}
+
+/* ===================== Nuevo deudor ===================== */
+function uiNewDebtor() {
+  openModal(
+    "<h2>Nuevo deudor</h2>" +
+    '<div class="field"><label>Nombre</label><input type="text" id="ndName" placeholder="Nombre de la persona"></div>' +
+    '<div class="field"><label>Moneda</label>' +
+      '<select id="ndCurrency"><option value="CRC">Colones (₡)</option><option value="USD">Dólares ($)</option></select></div>' +
+    '<div class="field"><label>Préstamo inicial</label><input type="number" inputmode="decimal" min="0" step="any" id="ndPrincipal" placeholder="0.00"></div>' +
+    '<div class="field"><label>Fecha de pago (opcional)</label><input type="text" id="ndDue" placeholder="Ej. 20 de diciembre"></div>' +
+    '<div class="field"><label>Nota (opcional)</label><textarea id="ndNote" placeholder="Detalles del préstamo"></textarea></div>' +
+    '<div class="modal-actions">' +
+      '<button class="btn btn-ghost" type="button" onclick="closeModal()">Cancelar</button>' +
+      '<button class="btn btn-primary" type="button" onclick="saveDebtor()">Guardar</button>' +
+    "</div>"
+  );
+}
+function saveDebtor() {
+  const name = $("#ndName").value.trim();
+  const principal = parseFloat($("#ndPrincipal").value);
+  if (!name || !(principal > 0)) { alert("Completa el nombre y el monto del préstamo."); return; }
+  const d = {
+    id: uid(),
+    name: name,
+    currency: $("#ndCurrency").value,
+    principal: principal,
+    extra: 0,
+    paid: 0,
+    due: $("#ndDue").value.trim(),
+    note: $("#ndNote").value.trim(),
+    movements: [{ date: today(), label: "Préstamo inicial", kind: "prestamo", amount: principal, balance: principal }]
+  };
+  state.debtors.push(d);
+  save(); closeModal(); render();
+}
+
+/* ===================== Movimientos ===================== */
+function uiMovements(id) {
+  const d = state.debtors.find((x) => x.id === id);
+  if (!d) return;
+  const rows = d.movements.map((m) => {
+    const date = m.date ? '<span class="when">' + esc(m.date) + "</span>" : '<span class="when">s/f</span>';
+    const amt = m.kind === "prestamo"
+      ? '<span class="amt-pre">+ ' + fmtMoney(d, m.amount) + "</span>"
+      : '<span class="amt-ab">− ' + fmtMoney(d, m.amount) + "</span>";
+    return '<div class="mov">' + date + '<span class="what">' + esc(m.label) + "</span>" + amt + '<span class="bal">Saldo ' + fmtMoney(d, m.balance) + "</span></div>";
+  }).join("");
+  openModal(
+    "<h2>Movimientos · " + esc(d.name) + "</h2>" + rows +
+    '<div class="modal-actions"><button class="btn btn-primary" type="button" onclick="closeModal()">Cerrar</button></div>'
+  );
+}
+
+/* ===================== Eliminar / restablecer ===================== */
+function removeDebtor(id) {
+  const d = state.debtors.find((x) => x.id === id);
+  if (!d) return;
+  if (!confirm("¿Eliminar a " + d.name + " del registro?")) return;
+  state.debtors = state.debtors.filter((x) => x.id !== id);
+  save(); render();
+}
+function resetData() {
+  if (!confirm("¿Restablecer los datos de ejemplo? Se borrarán los cambios guardados en este dispositivo.")) return;
+  try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+  state = { debtors: JSON.parse(JSON.stringify(SEED)) };
+  save(); render();
+}
+
+/* ===================== Service worker (PWA) ===================== */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => { /* sin soporte: la app sigue funcionando */ });
+  });
+}
+
+load();
+render();
+</script>
+</body>
+</html>
