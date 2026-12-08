@@ -1,5 +1,5 @@
 /* Service worker — Préstamos y abonos (PWA) */
-const CACHE_NAME = "prestamos-pwa-v1";
+const CACHE_NAME = "prestamos-pwa-v2";
 const ASSETS = [
   "./",
   "./index.html",

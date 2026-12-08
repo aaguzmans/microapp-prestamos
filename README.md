@@ -1,8 +1,9 @@
 # Préstamos y abonos — microapp-prestamos (PWA)
 
 Aplicación web progresiva (PWA, *Progressive Web App*) para llevar el registro personal de
-préstamos, abonos y saldos pendientes por deudor. No usa servidor ni base de datos: toda la
-información se guarda en el dispositivo y la app funciona también sin conexión.
+préstamos, abonos y saldos pendientes por deudor. **Se inicia vacía, sin datos de ejemplo**:
+cada quien agrega sus propios deudores desde cero. No usa servidor ni base de datos: los datos
+viven en el dispositivo y existe un botón para respaldarlos a Excel.
 
 - **🌐 Demo publicada (GitHub Pages):** <https://aaguzmans.github.io/microapp-prestamos/>
 - **📦 Código fuente:** <https://github.com/aaguzmans/microapp-prestamos>
@@ -12,33 +13,37 @@ información se guarda en el dispositivo y la app funciona también sin conexió
 
 ## Capturas de pantalla
 
-| Lista de deudores y totales | Registrar un abono | Historial de movimientos |
+| Registro vacío al iniciar | Nuevo deudor | Ficha de un deudor con saldo |
 | --- | --- | --- |
-| ![Pantalla principal con la lista de deudores y totales](assets/docs/pantalla-lista.png) | ![Modal para registrar un abono con monto, fecha y nota](assets/docs/pantalla-abono.png) | ![Historial de movimientos con saldo corrido](assets/docs/pantalla-movimientos.png) |
+| ![Pantalla principal vacía con totales en cero](assets/docs/pantalla-lista.png) | ![Formulario para agregar un deudor](assets/docs/pantalla-nuevo.png) | ![Ficha de deudor con saldo y botones de acción](assets/docs/pantalla-ficha.png) |
 
 ---
 
 ## 1. Cómo funciona
 
-### 1.1 Modelo sencillo por deudor
+### 1.1 Inicio limpio
 
-Cada persona debe un saldo que se calcula con tres números:
+- La primera apertura muestra los cuatro totales en cero y el mensaje *“Aún no hay préstamos
+  registrados”*; no hay personas ni montos precargados.
+- El botón **Vaciar registro** borra todos los datos guardados en ese dispositivo con confirmación.
+- Al agregar el primer deudor, la información se guarda de forma automática en el navegador.
+
+### 1.2 Cálculo del saldo por deudor
 
 ```text
 Saldo pendiente = Préstamo inicial + Préstamo adicional − Abonos recibidos
 ```
 
 - **Préstamo inicial:** monto principal prestado.
-- **Préstamo adicional:** préstamos extra que se suman después (por ejemplo, el adelanto para
-  pagarle a otra persona).
-- **Abonos recibidos:** total de pagos que ya realizó; restan del saldo.
+- **Préstamo adicional:** préstamos extra que se suman después.
+- **Abonos recibidos:** total de pagos realizados; restan del saldo.
 
 Las monedas se mantienen separadas: **dólares (USD, `$`)** y **colones costarricenses (CRC, `₡`)**.
 Los totales nunca mezclan ambas divisas.
 
-### 1.2 Pantalla principal
+### 1.3 Pantalla principal
 
-Cuatro tarjetas de resumen arriba:
+Cuatro tarjetas de resumen:
 
 | Tarjeta | Qué muestra |
 | --- | --- |
@@ -50,39 +55,56 @@ Cuatro tarjetas de resumen arriba:
 Debajo, una tarjeta por cada deudor con nombre, insignia de moneda, saldo grande, desglose
 (préstamo inicial, adicional, abonos), fecha comprometida de pago, nota y botones de acción.
 
-### 1.3 Flujo de uso
+### 1.4 Flujo de uso
 
-1. **Revisar el resumen:** los pendientes por moneda y el conteo de deudores activos.
-2. **Registrar un abono:** botón *Registrar abono* en la ficha; se capturan monto, fecha
-   (hoy por defecto) y nota opcional. Al guardar:
-   - el total de abonos sube,
-   - el saldo baja automáticamente,
-   - el movimiento se agrega al historial con su saldo corrido.
-3. **Ver movimientos:** botón *Movimientos*; cada línea muestra fecha, concepto, monto
-   (`+` préstamo en azul, `−` abono en verde) y saldo después de esa operación.
-4. **Agregar deudor:** botón *＋ Nuevo deudor*; pide nombre, moneda, préstamo inicial,
-   fecha de pago opcional y nota.
-5. **Eliminar un registro:** botón *Eliminar* con confirmación.
-6. **Restablecer:** botón *Restablecer* para volver a cargar los datos de ejemplo de fábrica
-   (borra los cambios guardados en ese dispositivo).
+1. **Agregar deudor:** botón *＋ Nuevo deudor*; captura nombre, moneda, préstamo inicial,
+   fecha de pago opcional y nota. Se crea el primer movimiento (préstamo inicial).
+2. **Registrar abono:** en la ficha, botón *Registrar abono*; captura monto, fecha (hoy por
+   defecto) y nota opcional. Al guardar: el total de abonos sube, el saldo baja y el movimiento
+   se agrega al historial con su saldo corrido.
+3. **Ver movimientos:** botón *Movimientos* (visible a partir del segundo movimiento); cada
+   línea muestra fecha, concepto, monto (`+` préstamo en azul, `−` abono en verde) y saldo.
+4. **Eliminar un deudor:** botón *Eliminar* con confirmación.
+5. **Vaciar registro:** borra todo el contenido local de una vez.
+6. **Exportar a Excel:** botón *⬇ Exportar Excel*; ver sección 1.5.
 
-### 1.4 Dónde se guardan los datos
+### 1.5 Exportar a Excel (respaldo)
 
-- Clave de almacenamiento local en `localStorage`: **`prestamos_pwa_v1`**.
-- Persisten entre cierres del navegador y permiten usar la app sin conexión.
-- No se suben al repositorio de GitHub: el código y los datos de ejemplo van en el repo;
-  los abonos nuevos viven solo en el navegador del dispositivo donde se registran.
-- El botón *Restablecer* elimina esa clave y restaura el arreglo `SEED` del código.
+El botón verde **⬇ Exportar Excel** genera un libro `.xlsx` con dos hojas:
 
-### 1.5 Modo offline e instalación (PWA)
+- **Resumen:** una fila por deudor con nombre, moneda, préstamo inicial, préstamo adicional,
+  abonos recibidos, saldo pendiente, próximo pago y notas; al final los totales de pendiente
+  en USD y en CRC.
+- **Movimientos:** una fila por operación con persona, fecha, concepto, tipo (Préstamo/Abono),
+  monto y saldo corrido.
+
+Detalles del guardado:
+
+- Nombre del archivo: `prestamos-AAAA-MM-DD.xlsx` (fecha del día de exportación).
+- En navegadores de escritorio compatibles con *File System Access* (Chrome, Edge) el sistema
+  operativo muestra el cuadro para elegir carpeta y nombre del archivo.
+- En navegadores sin esa API (iOS Safari, varios navegadores Android) el archivo se descarga
+  directamente a la carpeta de descargas del dispositivo.
+- La generación usa la librería **SheetJS (`xlsx`)** cargada desde CDN; la primera carga de la
+  página requiere conexión para bajarla. La app en sí funciona sin conexión después de la primera visita.
+
+### 1.6 Dónde se guardan los datos
+
+- Clave de `localStorage`: **`prestamos_pwa_v2`**.
+- Persisten al cerrar el navegador; son locales al dispositivo/navegador y no se sincronizan
+  entre varios equipos.
+- No se suben al repositorio de GitHub: el código no contiene datos del usuario; el Excel es
+  el respaldo manual que el usuario guarda donde quiera.
+
+### 1.7 Modo offline e instalación (PWA)
 
 - `manifest.webmanifest` define nombre, colores, orientación vertical e íconos de 192 y 512 px.
-- `sw.js` (service worker) guarda en caché la página, el manifest y los íconos; la primera
-  carga queda disponible sin conexión y el navegador ofrece instalar la app.
-- En Chrome/Android: menú **⋮ → Agregar a pantalla de inicio**. En iOS Safari:
+- `sw.js` (service worker, caché `prestamos-pwa-v2`) guarda la página, el manifest y los íconos;
+  la primera visita queda disponible sin conexión.
+- Instalación: en Chrome/Android, menú **⋮ → Agregar a pantalla de inicio**; en iOS Safari,
   **Compartir → Agregar a pantalla de inicio**.
-- El service worker solo opera en `https://` o `localhost`; por eso en desarrollo local se
-  sirve con un servidor pequeño.
+- El service worker solo opera en `https://` o `localhost`; en desarrollo local se sirve con
+  un servidor pequeño (ver sección 4).
 
 ---
 
@@ -90,7 +112,7 @@ Debajo, una tarjeta por cada deudor con nombre, insignia de moneda, saldo grande
 
 ```text
 microapp-prestamos/
-├── index.html            # App completa: HTML, CSS y JavaScript inline (sin dependencias)
+├── index.html            # App completa: HTML, CSS y JavaScript inline
 ├── manifest.webmanifest  # Manifesto PWA: nombre, tema, íconos, modo standalone
 ├── sw.js                 # Service worker: caché del cascarón y soporte offline
 ├── assets/
@@ -98,37 +120,35 @@ microapp-prestamos/
 │   ├── icon-512.png      # Ícono 512×512 (maskable)
 │   └── docs/             # Capturas usadas en este README
 │       ├── pantalla-lista.png
-│       ├── pantalla-abono.png
-│       └── pantalla-movimientos.png
+│       ├── pantalla-nuevo.png
+│       └── pantalla-ficha.png
 ├── .nojekyll             # Indica a GitHub Pages que no procese con Jekyll
 ├── publicar.sh           # Asistente opcional para crear el repo y activar Pages
 ├── INSTRUCCIONES.md      # Pasos manuales de publicación
 └── README.md             # Esta documentación
 ```
 
-`index.html` es un solo archivo autocontenido: estilos en `<style>`, lógica en `<script>` y
-estado en objetos JavaScript simples; no usa frameworks ni herramientas de build.
+`index.html` es un solo archivo autocontenido (estilos en `<style>`, lógica en `<script>`); la
+única dependencia externa es la librería de Excel `xlsx` desde CDN, cargada por etiqueta `<script>`.
 
 ---
 
-## 3. Modelo de datos
+## 3. Modelo de datos (esquema)
 
-Cada deudor en `state.debtors[]` sigue esta forma:
+Cada deudor en `state.debtors[]` sigue esta forma (el arrancador inicial es un arreglo vacío):
 
 ```json
 {
-  "id": "anderson",
-  "name": "Anderson",
+  "id": "d-ab12c3",
+  "name": "Ejemplo",
   "currency": "CRC",
-  "principal": 150000,
-  "extra": 40000,
-  "paid": 80000,
-  "due": "—",
-  "note": "Adicional de ₡40,000 para pagarle a Esteban.",
+  "principal": 25000,
+  "extra": 0,
+  "paid": 0,
+  "due": "15 de diciembre",
+  "note": "…",
   "movements": [
-    { "date": "s/f",   "label": "Préstamo inicial", "kind": "prestamo", "amount": 150000, "balance": 150000 },
-    { "date": "s/f",   "label": "Abono",             "kind": "abono",    "amount":  50000, "balance": 100000 },
-    { "date": "19-08", "label": "Abono",             "kind": "abono",    "amount":  10000, "balance": 130000 }
+    { "date": "2026-12-08", "label": "Préstamo inicial", "kind": "prestamo", "amount": 25000, "balance": 25000 }
   ]
 }
 ```
@@ -176,7 +196,7 @@ No requiere instalación de paquetes ni compilación.
 - GitHub Pages publica la rama `main` desde la **raíz** (`/`) del repositorio.
 - `.nojekyll` evita que Jekyll modifique los archivos; los assets se sirven tal cual.
 - Cada `git push` a `main` dispara un nuevo build (suele tardar menos de un minuto).
-- URLs resultantes:
+- URLs:
   - Sitio: <https://aaguzmans.github.io/microapp-prestamos/>
   - Repo: <https://github.com/aaguzmans/microapp-prestamos>
 
@@ -197,19 +217,22 @@ El script opcional `publicar.sh` crea el repositorio, hace push y activa Pages c
 
 | Qué cambiar | Dónde |
 | --- | --- |
-| Datos de ejemplo iniciales | Arreglo `SEED` al inicio del `<script>` en `index.html`. |
+| Formatos de moneda | Funciones `fmtUSD` y `fmtCRC` en `index.html`. |
+| Columnas y hojas del Excel exportado | Función `exportExcel()` en `index.html`. |
 | Nombre corto de la app, colores e íconos | `manifest.webmanifest` (`name`, `theme_color`, `icons`). |
 | Nombre de la caché offline | Constante `CACHE_NAME` en `sw.js` (cambiarla en cada versión para invalidar la caché vieja). |
-| Formatos de moneda | Funciones `fmtUSD` y `fmtCRC` en `index.html`. |
+| Textos de ayuda y mensajes | Bloque de HTML y funciones de modal en `index.html`. |
 
 ---
 
 ## 7. Notas y límites actuales
 
 - El almacenamiento es local por navegador/dispositivo; no hay sincronización entre varios
-  celulares ni copia automática en la nube.
-- No hay backend, usuarios ni contraseñas: cualquiera que abra la URL puede ver el código y,
-  en su propio dispositivo, modificar los datos locales.
+  celulares ni copia automática en la nube: el Excel es el respaldo manual.
+- No hay backend, usuarios ni contraseñas; cualquiera que abra la URL usa la app con sus datos
+  locales, que son independientes por dispositivo.
 - Los abonos aceptan montos positivos; no se valida que no excedan el saldo.
-- Las fechas de los abonos previos del registro (por ejemplo `19-08`) se conservan como texto
-  corto y no incluyen año.
+- La librería de Excel se carga desde CDN: la exportación requiere que la página la haya
+  descargado; sin conexión en esa primera carga el aviso indica que se reintente más tarde.
+- Las fechas de los abonos se guardan con el selector de fecha (`AAAA-MM-DD`); el historial las
+  muestra tal cual se capturan.

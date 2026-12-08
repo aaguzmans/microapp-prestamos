@@ -10,6 +10,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="prefetch" href="sw.js">
+<script src="https://fastly.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
@@ -35,9 +36,10 @@
   .stat.usd .value { color: #1F4E8C; }
   .stat.crc .value { color: #0F7A4D; }
   .stat.muted .value { color: #475569; font-size: 17px; }
-  .toolbar { display: flex; gap: 10px; margin-bottom: 14px; }
+  .toolbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
   .btn { appearance: none; border: 0; border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
   .btn-primary { background: #4472C4; color: #fff; flex: 1; }
+  .btn-exp { background: #2E9E6B; color: #fff; }
   .btn-ghost { background: #fff; color: #4472C4; border: 1px solid #C9D8F2; }
   .card { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(30, 60, 120, .08); }
   .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -92,12 +94,13 @@
 
   <div class="toolbar">
     <button class="btn btn-primary" type="button" onclick="uiNewDebtor()">＋ Nuevo deudor</button>
-    <button class="btn btn-ghost" type="button" onclick="resetData()">Restablecer</button>
+    <button class="btn btn-exp" type="button" onclick="exportExcel()">⬇ Exportar Excel</button>
+    <button class="btn btn-ghost" type="button" onclick="clearAll()">Vaciar registro</button>
   </div>
 
   <section id="list"></section>
 
-  <p class="hint">Para instalar la app: en Chrome usa el menú ⋮ → «Agregar a pantalla de inicio». Los datos se guardan en este dispositivo.</p>
+  <p class="hint">Los datos se guardan en este dispositivo. Usa «⬇ Exportar Excel» para respaldarlos en un archivo .xlsx. Para instalar la app: menú ⋮ → «Agregar a pantalla de inicio».</p>
 </main>
 
 <div class="modal" id="modal" hidden>
@@ -107,62 +110,19 @@
 <script>
 "use strict";
 
-/* ===================== Estado y datos de ejemplo ===================== */
-const STORE_KEY = "prestamos_pwa_v1";
-
-const SEED = [
-  {
-    id: "alexandra", name: "Alexandra", currency: "USD",
-    principal: 500, extra: 400, paid: 0,
-    due: "Sin fecha indicada",
-    note: "Préstamo inicial de $500 (equiv. a ₡245,272) más $400 adicionales.",
-    movements: [
-      { date: "", label: "Préstamo inicial", kind: "prestamo", amount: 500, balance: 500 },
-      { date: "", label: "Préstamo adicional", kind: "prestamo", amount: 400, balance: 900 }
-    ]
-  },
-  {
-    id: "anderson", name: "Anderson", currency: "CRC",
-    principal: 150000, extra: 40000, paid: 80000,
-    due: "—",
-    note: "Adicional de ₡40,000 para pagarle a Esteban. Abonos: ₡50,000 + tres de ₡10,000.",
-    movements: [
-      { date: "s/f", label: "Préstamo inicial", kind: "prestamo", amount: 150000, balance: 150000 },
-      { date: "s/f", label: "Abono", kind: "abono", amount: 50000, balance: 100000 },
-      { date: "s/f", label: "Préstamo adicional (Esteban)", kind: "prestamo", amount: 40000, balance: 140000 },
-      { date: "19-08", label: "Abono", kind: "abono", amount: 10000, balance: 130000 },
-      { date: "30-09", label: "Abono", kind: "abono", amount: 10000, balance: 120000 },
-      { date: "26-10", label: "Abono", kind: "abono", amount: 10000, balance: 110000 }
-    ]
-  },
-  {
-    id: "naika", name: "Naika", currency: "CRC",
-    principal: 105000, extra: 0, paid: 0,
-    due: "15 de diciembre",
-    note: "Me paga a los 15 días de diciembre.",
-    movements: [
-      { date: "", label: "Préstamo inicial", kind: "prestamo", amount: 105000, balance: 105000 }
-    ]
-  },
-  {
-    id: "joseph", name: "Joseph", currency: "CRC",
-    principal: 18000, extra: 0, paid: 0,
-    due: "Miércoles 9 dic 2026",
-    note: "Dice que pagará ₡25,000 el miércoles (sobre ₡18,000 prestados).",
-    movements: [
-      { date: "", label: "Préstamo inicial", kind: "prestamo", amount: 18000, balance: 18000 }
-    ]
-  }
-];
+/* ===================== Estado (registro vacío al iniciar) ===================== */
+const STORE_KEY = "prestamos_pwa_v2";
+const LEGACY_KEY = "prestamos_pwa_v1";
 
 let state = { debtors: [] };
 
 function load() {
+  try { localStorage.removeItem(LEGACY_KEY); } catch (e) { /* sin persistencia */ }
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw) { state = JSON.parse(raw); return; }
+    if (raw) { state = JSON.parse(raw) || { debtors: [] }; return; }
   } catch (e) { /* almacenamiento no disponible: usar memoria */ }
-  state = { debtors: JSON.parse(JSON.stringify(SEED)) };
+  state = { debtors: [] };
 }
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* sin persistencia */ }
@@ -194,7 +154,7 @@ function render() {
 
   const list = $("#list");
   if (!state.debtors.length) {
-    list.innerHTML = '<p class="empty">No hay deudores registrados.</p>';
+    list.innerHTML = '<p class="empty">Aún no hay préstamos registrados.<br>Usa <strong>＋ Nuevo deudor</strong> para empezar tu registro.</p>';
     return;
   }
   list.innerHTML = state.debtors.map(cardHTML).join("");
@@ -325,7 +285,7 @@ function uiMovements(id) {
   );
 }
 
-/* ===================== Eliminar / restablecer ===================== */
+/* ===================== Eliminar / vaciar registro ===================== */
 function removeDebtor(id) {
   const d = state.debtors.find((x) => x.id === id);
   if (!d) return;
@@ -333,11 +293,73 @@ function removeDebtor(id) {
   state.debtors = state.debtors.filter((x) => x.id !== id);
   save(); render();
 }
-function resetData() {
-  if (!confirm("¿Restablecer los datos de ejemplo? Se borrarán los cambios guardados en este dispositivo.")) return;
-  try { localStorage.removeItem(STORE_KEY); } catch (e) {}
-  state = { debtors: JSON.parse(JSON.stringify(SEED)) };
+function clearAll() {
+  if (!state.debtors.length) { alert("El registro ya está vacío."); return; }
+  if (!confirm("¿Borrar todo el registro de este dispositivo? No se puede deshacer.")) return;
+  state = { debtors: [] };
   save(); render();
+}
+
+/* ===================== Exportar a Excel ===================== */
+async function exportExcel() {
+  if (!state.debtors.length) { alert("No hay deudores registrados para exportar. Agrega un deudor primero."); return; }
+  if (typeof XLSX === "undefined") { alert("No se cargó la librería de Excel. Revisa tu conexión e intenta de nuevo."); return; }
+
+  const usdTot = state.debtors.filter((d) => d.currency === "USD").reduce((s, d) => s + balance(d), 0);
+  const crcTot = state.debtors.filter((d) => d.currency === "CRC").reduce((s, d) => s + balance(d), 0);
+
+  const resumen = [[
+    "Persona", "Moneda", "Préstamo inicial", "Préstamo adicional",
+    "Abonos recibidos", "Saldo pendiente", "Próximo pago", "Notas"
+  ]];
+  state.debtors.forEach((d) => {
+    resumen.push([
+      d.name, d.currency === "USD" ? "USD" : "CRC",
+      d.principal, d.extra || 0, d.paid || 0, balance(d),
+      d.due || "", d.note || ""
+    ]);
+  });
+  resumen.push([]);
+  resumen.push(["Total pendiente USD", "", "", "", "", usdTot]);
+  resumen.push(["Total pendiente CRC", "", "", "", "", crcTot]);
+
+  const movimientos = [["Persona", "Fecha", "Concepto", "Tipo", "Monto", "Saldo"]];
+  state.debtors.forEach((d) => {
+    d.movements.forEach((m) => {
+      movimientos.push([
+        d.name, m.date || "s/f", m.label,
+        m.kind === "prestamo" ? "Préstamo" : "Abono",
+        m.amount, m.balance
+      ]);
+    });
+  });
+
+  const wb = XLSX.utils.book_new();
+  const ws1 = XLSX.utils.aoa_to_sheet(resumen);
+  ws1["!cols"] = [{ wch: 16 }, { wch: 8 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 42 }];
+  XLSX.utils.book_append_sheet(wb, ws1, "Resumen");
+  const ws2 = XLSX.utils.aoa_to_sheet(movimientos);
+  ws2["!cols"] = [{ wch: 16 }, { wch: 10 }, { wch: 34 }, { wch: 10 }, { wch: 14 }, { wch: 14 }];
+  XLSX.utils.book_append_sheet(wb, ws2, "Movimientos");
+
+  const filename = "prestamos-" + today() + ".xlsx";
+  try {
+    if (window.showSaveFilePicker) {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: filename,
+        types: [{ description: "Libro de Excel", accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] } }]
+      });
+      const data = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+      const writable = await handle.createWritable();
+      await writable.write(new Blob([data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+      await writable.close();
+    } else {
+      XLSX.writeFile(wb, filename);
+    }
+  } catch (err) {
+    if (err && err.name === "AbortError") return; // el usuario canceló el cuadro de guardado
+    XLSX.writeFile(wb, filename);
+  }
 }
 
 /* ===================== Service worker (PWA) ===================== */

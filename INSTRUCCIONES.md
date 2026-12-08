@@ -57,3 +57,5 @@ git push -u origin main
   `https://` (Pages ya lo cumple) o en `localhost`.
 - El archivo `.nojekyll` evita que Jekyll procese la carpeta.
 - Los datos de la app se guardan en `localStorage` del dispositivo; no se suben al repo.
+- El botón **⬇ Exportar Excel** genera un `.xlsx` (hojas *Resumen* y *Movimientos*) como respaldo
+  manual en el dispositivo.
