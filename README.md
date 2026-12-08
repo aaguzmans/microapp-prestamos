@@ -90,9 +90,10 @@ botones de abono, aumento, historial y eliminación.
    obligación y el saldo sube con signo `+`.
 5. **Estado de pago:** la fecha real se clasifica como **vencido**, **vence en ≤7 días**,
    **al día** o **pagado**; las tarjetas vencidas aparecen primero.
-6. **WhatsApp:** si la persona tiene teléfono, el botón **WhatsApp** prepara un mensaje con
-   saldo y estado. En dispositivos compatibles comparte el PDF resumen adjunto; si el navegador
-   no admite ese envío, descarga el PDF y abre el chat para adjuntarlo manualmente.
+6. **WhatsApp:** si la persona tiene teléfono, el botón **WhatsApp** abre un panel con el
+   mensaje ajustable, el saldo y el estado. **Compartir PDF** usa el menú nativo con archivo y
+   texto cuando el dispositivo lo admite; **Copiar texto**, **Descargar PDF** y **Abrir chat**
+   sirven como respaldo en navegadores que no adjuntan archivos directo.
 7. **Historial y PDF:** botón **Historial** de cada préstamo; en el modal, botón **PDF** para
    ese préstamo específico (ver sección 1.5).
 8. **Eliminar:** la papelera de cada caja borra ese préstamo; la papelera de la tarjeta borra
@@ -165,7 +166,7 @@ Detalles del guardado:
 ### 1.9 Modo offline e instalación (PWA)
 
 - `manifest.webmanifest` define nombre, colores, orientación vertical e íconos de 192 y 512 px.
-- `sw.js` (service worker, caché `prestamos-pwa-v9`) guarda la página, el manifest, los íconos
+- `sw.js` (service worker, caché `prestamos-pwa-v10`) guarda la página, el manifest, los íconos
   y las dos librerías de CDN (Excel y PDF); la primera visita con conexión queda disponible sin
   conexión.
 - Instalación: en Chrome/Android, menú **⋮ → Agregar a pantalla de inicio**; en iOS Safari,
@@ -342,14 +343,16 @@ El script opcional `publicar.sh` crea el repositorio, hace push y activa Pages c
 ## 7. Notas y límites actuales
 
 - El almacenamiento es local por navegador/dispositivo; no hay sincronización entre varios
-  celulares ni copia automática en la nube: el Excel es el respaldo manual.
+  celulares ni copia automática en la nube: usa **Respaldo JSON** o **Excel** como copia manual.
 - No hay backend, usuarios ni contraseñas; cualquiera que abra la URL usa la app con sus datos
   locales, que son independientes por dispositivo.
 - Los abonos aceptan montos positivos; no se valida que no excedan el saldo de ese préstamo.
 - El selector de tema es local: cada dispositivo conserva su paleta elegida.
 - La librería de Excel y la de PDF se cargan desde CDN: la primera carga requiere conexión para
   bajarlas; sin conexión en esa primera carga el aviso indica que se reintente más tarde.
-- El envío directo del PDF a WhatsApp usa la API nativa de compartir archivos; si el navegador
-  no la soporta, la app descarga el PDF para adjuntarlo manualmente.
+- La web no puede forzar un archivo dentro de un chat de WhatsApp ni elegir contacto por
+  seguridad. Cuando el dispositivo admite la API nativa de archivos, **Compartir PDF** envía el
+  archivo con el texto; en iOS Safari o navegadores sin soporte se descarga el PDF y el chat se
+  abre con el texto para adjuntarlo desde el clip de WhatsApp.
 - Las fechas de los abonos se guardan con el selector de fecha (`AAAA-MM-DD`); el historial las
   muestra tal cual se capturan.

@@ -68,8 +68,10 @@ git push -u origin main
   abonos ni movimientos.
 - La fecha de pago real muestra **vencido**, **vence pronto** o **al día**; las tarjetas
   vencidas aparecen primero.
-- Con teléfono registrado, el botón **WhatsApp** prepara el mensaje con saldo y estado; en
-  dispositivos compatibles adjunta el PDF resumen, y si no lo descarga para adjuntarlo manualmente.
+- Con teléfono registrado, el botón **WhatsApp** abre un panel con el mensaje editable, el
+  botón para compartir el PDF, copiar texto, descargar el PDF y abrir el chat. La web no puede
+  forzar el adjunto dentro de WhatsApp: en Android con la API de archivos el PDF viaja en el
+  compartido; en navegadores sin soporte se descarga y se adjunta desde el clip de WhatsApp.
 - Dentro del botón **Historial** de cada préstamo, el botón **PDF** genera el resumen y la
   tabla de ese segmento para enviarla por WhatsApp o descargarla manualmente.
 - El botón de colores de la barra superior cambia entre Azul, Océano, Atardecer y Noche; la
