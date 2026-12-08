@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="prefetch" href="sw.js">
 <script src="https://fastly.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://fastly.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
@@ -80,6 +81,15 @@
   .mov .amt-pre { color: #1F4E8C; font-weight: 700; white-space: nowrap; }
   .mov .amt-ab { color: #0F7A4D; font-weight: 700; white-space: nowrap; }
   .mov .bal { color: #475569; min-width: 86px; text-align: right; }
+  .kind { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-right: 6px; }
+  .kind.prestamo { background: #EAF0FA; color: #1F4E8C; }
+  .kind.abono { background: #E6F6EE; color: #0F7A4D; }
+  .hist-sum { background: #F7FAFE; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-size: 13px; }
+  .hist-sum .hrow, .hist-totals .hrow { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
+  .hist-sum .hrow b, .hist-totals .hrow b { font-weight: 700; }
+  .hist-totals { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #D5DFEC; font-size: 13px; }
+  .btn-pdf { background: #EAF0FA; color: #1F4E8C; border: 1px solid #C9D8F2; }
+  .hint-small { font-size: 12px; color: #8A97A8; margin: 10px 0 0; line-height: 1.5; }
   .empty { text-align: center; color: #8A97A8; font-size: 14px; padding: 30px 0; }
   .hint { font-size: 12px; color: #8A97A8; text-align: center; margin: 18px 0 0; line-height: 1.5; }
 </style>
@@ -166,7 +176,7 @@ function cardHTML(d) {
   const badge = d.currency === "USD" ? '<span class="badge">USD</span>' : '<span class="badge crc">CRC ₡</span>';
   const movCount = d.movements.length;
   const movBtn = movCount > 1
-    ? '<button class="btn btn-sm btn-mov" type="button" onclick="uiMovements(\'' + d.id + '\')">Movimientos</button>'
+    ? '<button class="btn btn-sm btn-mov" type="button" onclick="uiMovements(\'' + d.id + '\')">Historial</button>'
     : "";
   return (
     '<article class="card">' +
@@ -308,21 +318,144 @@ function saveDebtor() {
   save(); closeModal(); render();
 }
 
-/* ===================== Movimientos ===================== */
+/* ===================== Historial por deudor + PDF para compartir ===================== */
 function uiMovements(id) {
   const d = state.debtors.find((x) => x.id === id);
   if (!d) return;
+  const sumRow = (k, v, strong) =>
+    '<div class="hrow"><span>' + k + '</span><span' + (strong ? '><b>' : '>') + v + (strong ? '</b>' : '') + '</span></div>';
+  const summary =
+    '<div class="hist-sum">' +
+      sumRow("Préstamo inicial", fmtMoney(d, d.principal)) +
+      sumRow("Préstamos adicionales", fmtMoney(d, d.extra || 0)) +
+      sumRow("Total abonos", fmtMoney(d, d.paid || 0)) +
+      sumRow("Saldo pendiente", fmtMoney(d, balance(d)), true) +
+      (d.due ? sumRow("Próximo pago", esc(d.due)) : "") +
+    "</div>";
+
   const rows = d.movements.map((m) => {
     const date = m.date ? '<span class="when">' + esc(m.date) + "</span>" : '<span class="when">s/f</span>';
+    const badge = m.kind === "abono"
+      ? '<span class="kind abono">Abono</span>'
+      : '<span class="kind prestamo">Préstamo</span>';
     const amt = m.kind === "prestamo"
       ? '<span class="amt-pre">+ ' + fmtMoney(d, m.amount) + "</span>"
       : '<span class="amt-ab">− ' + fmtMoney(d, m.amount) + "</span>";
-    return '<div class="mov">' + date + '<span class="what">' + esc(m.label) + "</span>" + amt + '<span class="bal">Saldo ' + fmtMoney(d, m.balance) + "</span></div>";
+    return '<div class="mov">' + date + '<span class="what">' + badge + " " + esc(m.label) + "</span>" + amt + '<span class="bal">Saldo ' + fmtMoney(d, m.balance) + "</span></div>";
   }).join("");
+
+  const totals =
+    '<div class="hist-totals">' +
+      sumRow("Abonos recibidos", "− " + fmtMoney(d, d.paid || 0)) +
+      sumRow("Préstamos adicionales", "+ " + fmtMoney(d, d.extra || 0)) +
+      sumRow("Saldo actual", fmtMoney(d, balance(d)), true) +
+    "</div>";
+
   openModal(
-    "<h2>Movimientos · " + esc(d.name) + "</h2>" + rows +
-    '<div class="modal-actions"><button class="btn btn-primary" type="button" onclick="closeModal()">Cerrar</button></div>'
+    "<h2>Historial · " + esc(d.name) + "</h2>" + summary + rows + totals +
+    '<div class="modal-actions">' +
+      '<button class="btn btn-pdf" type="button" onclick="shareHistoryPDF(\'' + d.id + '\')">📄 Compartir PDF</button>' +
+      '<button class="btn btn-primary" type="button" onclick="closeModal()">Cerrar</button>' +
+    "</div>" +
+    '<p class="hint-small">El PDF puede enviarse por WhatsApp: en el menú elige WhatsApp; si el navegador no permite compartir archivos, se descarga y lo adjuntas manualmente.</p>'
   );
+}
+
+function safeSlug(s) {
+  return String(s).normalize("NFD").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "historial";
+}
+
+function buildHistoryPDF(d) {
+  if (!window.jspdf || !window.jspdf.jsPDF) throw new Error("Librería PDF no cargada");
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const pageW = 210, margin = 14, contentW = pageW - margin * 2;
+  let y = 18;
+
+  doc.setFontSize(16); doc.setFont("helvetica", "bold"); doc.setTextColor(31, 52, 92);
+  doc.text("Historial de préstamos y abonos", margin, y); y += 7;
+  doc.setFontSize(9); doc.setFont("helvetica", "normal"); doc.setTextColor(90, 105, 125);
+  doc.text("Generado: " + new Date().toLocaleString("es-CR"), margin, y); y += 8;
+
+  doc.setFontSize(13); doc.setFont("helvetica", "bold"); doc.setTextColor(20, 30, 50);
+  doc.text(d.name + "  (" + (d.currency === "USD" ? "USD $" : "CRC ₡") + ")", margin, y); y += 8;
+
+  const summaryLines = [
+    ["Préstamo inicial", fmtMoney(d, d.principal)],
+    ["Préstamos adicionales", fmtMoney(d, d.extra || 0)],
+    ["Total abonos recibidos", fmtMoney(d, d.paid || 0)],
+    ["Saldo pendiente", fmtMoney(d, balance(d))]
+  ];
+  if (d.due) summaryLines.push(["Próximo pago", d.due]);
+  doc.setFontSize(10);
+  summaryLines.forEach(([k, v]) => {
+    doc.setFont("helvetica", "normal"); doc.setTextColor(70, 85, 110); doc.text(k, margin, y);
+    doc.setFont("helvetica", "bold"); doc.setTextColor(20, 30, 50); doc.text(v, margin + contentW, y, { align: "right" });
+    y += 6;
+  });
+  y += 3;
+
+  const cols = [
+    { t: "Fecha", x: margin, w: 22 },
+    { t: "Tipo", x: margin + 22, w: 22 },
+    { t: "Concepto", x: margin + 44, w: 72 },
+    { t: "Monto", x: margin + 116, w: 30 },
+    { t: "Saldo", x: margin + 146, w: 36 }
+  ];
+  doc.setFillColor(68, 114, 196); doc.setTextColor(255, 255, 255); doc.setFontSize(9); doc.setFont("helvetica", "bold");
+  doc.rect(margin, y - 3.5, contentW, 6.5, "F");
+  cols.forEach((c) => doc.text(c.t, c.x + 1.5, y));
+  y += 8;
+  doc.setFont("helvetica", "normal"); doc.setTextColor(35, 45, 65);
+
+  d.movements.forEach((m, idx) => {
+    if (y > 272) { doc.addPage(); y = 20; }
+    const tipo = m.kind === "abono" ? "Abono" : "Préstamo";
+    const amt = (m.kind === "abono" ? "− " : "+ ") + fmtMoney(d, m.amount);
+    const lines = doc.splitTextToSize(m.label || "", cols[2].w - 2);
+    const rowH = Math.max(6, lines.length * 4.4);
+    if (idx % 2 === 0) { doc.setFillColor(244, 247, 252); doc.rect(margin, y - 3.6, contentW, rowH, "F"); doc.setFillColor(255, 255, 255); }
+    doc.text(m.date || "s/f", cols[0].x + 1.5, y);
+    doc.text(tipo, cols[1].x + 1.5, y);
+    doc.text(lines, cols[2].x + 1.5, y);
+    doc.text(amt, cols[3].x + 1.5, y);
+    doc.text(fmtMoney(d, m.balance), cols[4].x + 1.5, y);
+    y += rowH;
+  });
+
+  y += 5; doc.setFontSize(10); doc.setFont("helvetica", "bold"); doc.setTextColor(20, 30, 50);
+  doc.text("Total abonos: −" + fmtMoney(d, d.paid || 0), margin, y); y += 6;
+  doc.text("Total préstamos adicionales: +" + fmtMoney(d, d.extra || 0), margin, y); y += 6;
+  doc.text("Saldo final: " + fmtMoney(d, balance(d)), margin, y);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(120, 130, 145);
+  doc.text("Generado desde la app «Préstamos y abonos» (PWA). Los datos se guardan en este dispositivo.", margin, 287);
+  return doc.output("blob");
+}
+
+async function shareHistoryPDF(id) {
+  const d = state.debtors.find((x) => x.id === id);
+  if (!d || !d.movements.length) { alert("Esta persona aún no tiene movimientos."); return; }
+  if (typeof window.jspdf === "undefined" || !window.jspdf.jsPDF) {
+    alert("No se cargó el generador de PDF. Revisa tu conexión e intenta de nuevo."); return;
+  }
+  try {
+    const blob = buildHistoryPDF(d);
+    const filename = "historial-" + safeSlug(d.name) + "-" + today() + ".pdf";
+    const file = new File([blob], filename, { type: "application/pdf" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "Historial de " + d.name });
+    } else {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      alert("El PDF se descargó. Ábrelo y usa Compartir → WhatsApp para enviarlo.");
+    }
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    alert("No se pudo generar el PDF: " + (err.message || "error desconocido"));
+  }
 }
 
 /* ===================== Eliminar / vaciar registro ===================== */

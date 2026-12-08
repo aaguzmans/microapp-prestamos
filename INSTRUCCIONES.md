@@ -59,3 +59,5 @@ git push -u origin main
 - Los datos de la app se guardan en `localStorage` del dispositivo; no se suben al repo.
 - El botón **⬇ Exportar Excel** genera un `.xlsx` (hojas *Resumen* y *Movimientos*) como respaldo
   manual en el dispositivo.
+- Dentro del botón **Historial** de cada deudor, **📄 Compartir PDF** genera el resumen y la
+  tabla de operaciones de esa persona para enviarla por WhatsApp o descargarla manualmente.

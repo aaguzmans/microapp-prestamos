@@ -3,7 +3,8 @@
 Aplicación web progresiva (PWA, *Progressive Web App*) para llevar el registro personal de
 préstamos, abonos y saldos pendientes por deudor. **Se inicia vacía, sin datos de ejemplo**:
 cada quien agrega sus propios deudores desde cero. No usa servidor ni base de datos: los datos
-viven en el dispositivo y existe un botón para respaldarlos a Excel.
+viven en el dispositivo; existe un botón para respaldarlos a Excel y otro para compartir el
+historial de cada deudor en PDF por WhatsApp.
 
 - **🌐 Demo publicada (GitHub Pages):** <https://aaguzmans.github.io/microapp-prestamos/>
 - **📦 Código fuente:** <https://github.com/aaguzmans/microapp-prestamos>
@@ -20,6 +21,10 @@ viven en el dispositivo y existe un botón para respaldarlos a Excel.
 Agregar otro préstamo a una persona que ya existe (sube el saldo en vez de bajarlo):
 
 ![Modal para registrar un préstamo adicional sobre un deudor existente](assets/docs/pantalla-prestamo.png)
+
+Historial completo de una persona con resumen, operaciones y botón para compartir PDF:
+
+![Historial por deudor con botón Compartir PDF](assets/docs/pantalla-historial.png)
 
 ---
 
@@ -71,13 +76,36 @@ Debajo, una tarjeta por cada deudor con nombre, insignia de moneda, saldo grande
    captura monto, fecha y nota. Al guardar: el saldo **sube**, el campo *Préstamo adicional* se
    acumula y el movimiento queda con signo `+`. Usa esta acción en lugar de crear otro deudor
    con el mismo nombre.
-4. **Ver movimientos:** botón *Movimientos* (visible a partir del segundo movimiento); cada
-   línea muestra fecha, concepto, monto (`+` préstamo en azul, `−` abono en verde) y saldo.
-5. **Eliminar un deudor:** botón *Eliminar* con confirmación.
-6. **Vaciar registro:** borra todo el contenido local de una vez.
-7. **Exportar a Excel:** botón *⬇ Exportar Excel*; ver sección 1.5.
+4. **Ver historial:** botón *Historial* (visible a partir de dos operaciones); muestra el
+   resumen de la ficha y la lista completa de préstamos y abonos, cada línea con etiqueta
+   *Préstamo* o *Abono*, monto con signo `+`/`−`, concepto y saldo corrido.
+5. **Compartir PDF:** dentro del historial, botón *📄 Compartir PDF*; ver sección 1.5.
+6. **Eliminar un deudor:** botón *Eliminar* con confirmación.
+7. **Vaciar registro:** borra todo el contenido local de una vez.
+8. **Exportar a Excel:** botón *⬇ Exportar Excel*; ver sección 1.6.
 
-### 1.5 Exportar a Excel (respaldo)
+### 1.5 Historial por deudor y PDF para compartir por WhatsApp
+
+El botón **Historial** de cada ficha abre el detalle completo de esa persona (no de todo el
+registro):
+
+- Encabezado con préstamo inicial, préstamos adicionales, total de abonos y saldo actual.
+- Lista en orden de registro: fecha, etiqueta **Préstamo** (azul, suma) o **Abono** (verde,
+  resta), nota del movimiento, monto y saldo después de cada operación.
+- Pie con totales de abonos, préstamos adicionales y saldo final.
+
+El botón **📄 Compartir PDF** genera un archivo `historial-nombre-deudor-AAAA-MM-DD.pdf` con
+encabezado, resumen, tabla (Fecha, Tipo, Concepto, Monto, Saldo) y totales:
+
+- En celulares compatibles con la API nativa de compartir archivos (Android Chrome, la mayoría
+  de navegadores modernos) aparece el menú del sistema; se elige **WhatsApp** (también puede
+  enviarse por correo u otra aplicación).
+- En navegadores que no permiten compartir archivos directamente, el PDF se descarga al
+  dispositivo y se adjunta manualmente en el chat de WhatsApp.
+- La librería **jsPDF** se carga desde CDN; la primera visita con conexión la descarga y queda
+  en caché para usos posteriores.
+
+### 1.6 Exportar a Excel (respaldo)
 
 El botón verde **⬇ Exportar Excel** genera un libro `.xlsx` con dos hojas:
 
@@ -97,7 +125,7 @@ Detalles del guardado:
 - La generación usa la librería **SheetJS (`xlsx`)** cargada desde CDN; la primera carga de la
   página requiere conexión para bajarla. La app en sí funciona sin conexión después de la primera visita.
 
-### 1.6 Dónde se guardan los datos
+### 1.7 Dónde se guardan los datos
 
 - Clave de `localStorage`: **`prestamos_pwa_v2`**.
 - Persisten al cerrar el navegador; son locales al dispositivo/navegador y no se sincronizan
@@ -105,11 +133,12 @@ Detalles del guardado:
 - No se suben al repositorio de GitHub: el código no contiene datos del usuario; el Excel es
   el respaldo manual que el usuario guarda donde quiera.
 
-### 1.7 Modo offline e instalación (PWA)
+### 1.8 Modo offline e instalación (PWA)
 
 - `manifest.webmanifest` define nombre, colores, orientación vertical e íconos de 192 y 512 px.
-- `sw.js` (service worker, caché `prestamos-pwa-v2`) guarda la página, el manifest y los íconos;
-  la primera visita queda disponible sin conexión.
+- `sw.js` (service worker, caché `prestamos-pwa-v3`) guarda la página, el manifest, los íconos y
+  las dos librerías de CDN (Excel y PDF); la primera visita con conexión queda disponible sin
+  conexión.
 - Instalación: en Chrome/Android, menú **⋮ → Agregar a pantalla de inicio**; en iOS Safari,
   **Compartir → Agregar a pantalla de inicio**.
 - El service worker solo opera en `https://` o `localhost`; en desarrollo local se sirve con
@@ -130,15 +159,18 @@ microapp-prestamos/
 │   └── docs/             # Capturas usadas en este README
 │       ├── pantalla-lista.png
 │       ├── pantalla-nuevo.png
-│       └── pantalla-ficha.png
+│       ├── pantalla-ficha.png
+│       ├── pantalla-prestamo.png
+│       └── pantalla-historial.png
 ├── .nojekyll             # Indica a GitHub Pages que no procese con Jekyll
 ├── publicar.sh           # Asistente opcional para crear el repo y activar Pages
 ├── INSTRUCCIONES.md      # Pasos manuales de publicación
 └── README.md             # Esta documentación
 ```
 
-`index.html` es un solo archivo autocontenido (estilos en `<style>`, lógica en `<script>`); la
-única dependencia externa es la librería de Excel `xlsx` desde CDN, cargada por etiqueta `<script>`.
+`index.html` es un solo archivo autocontenido (estilos en `<style>`, lógica en `<script>`); las
+únicas dependencias externas se cargan desde CDN: **SheetJS (`xlsx`)** para el `.xlsx` y
+**jsPDF (`jspdf`)** para el historial en PDF.
 
 ---
 
@@ -228,6 +260,7 @@ El script opcional `publicar.sh` crea el repositorio, hace push y activa Pages c
 | --- | --- |
 | Formatos de moneda | Funciones `fmtUSD` y `fmtCRC` en `index.html`. |
 | Columnas y hojas del Excel exportado | Función `exportExcel()` en `index.html`. |
+| Contenido y diseño del PDF de un deudor | Funciones `buildHistoryPDF()` y `shareHistoryPDF()` en `index.html`. |
 | Nombre corto de la app, colores e íconos | `manifest.webmanifest` (`name`, `theme_color`, `icons`). |
 | Nombre de la caché offline | Constante `CACHE_NAME` en `sw.js` (cambiarla en cada versión para invalidar la caché vieja). |
 | Textos de ayuda y mensajes | Bloque de HTML y funciones de modal en `index.html`. |
@@ -241,7 +274,9 @@ El script opcional `publicar.sh` crea el repositorio, hace push y activa Pages c
 - No hay backend, usuarios ni contraseñas; cualquiera que abra la URL usa la app con sus datos
   locales, que son independientes por dispositivo.
 - Los abonos aceptan montos positivos; no se valida que no excedan el saldo.
-- La librería de Excel se carga desde CDN: la exportación requiere que la página la haya
-  descargado; sin conexión en esa primera carga el aviso indica que se reintente más tarde.
+- La librería de Excel y la de PDF se cargan desde CDN: la primera carga requiere conexión para
+  bajarlas; sin conexión en esa primera carga el aviso indica que se reintente más tarde.
+- El envío directo del PDF a WhatsApp usa la API nativa de compartir archivos; si el navegador
+  no la soporta, la app descarga el PDF para adjuntarlo manualmente.
 - Las fechas de los abonos se guardan con el selector de fecha (`AAAA-MM-DD`); el historial las
   muestra tal cual se capturan.
