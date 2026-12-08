@@ -61,6 +61,8 @@ git push -u origin main
 - El botón **Excel** genera un `.xlsx` con las hojas *Resumen*, *Prestamos* y *Movimientos*.
 - Cada persona puede tener varios préstamos separados; el botón **Abono** aplica al préstamo
   seleccionado y **Aumentar** suma al mismo préstamo.
+- El lápiz junto al nombre de la tarjeta permite editar el nombre de la persona sin borrar sus
+  préstamos, abonos ni movimientos.
 - Dentro del botón **Historial** de cada préstamo, el botón **PDF** genera el resumen y la
   tabla de ese segmento para enviarla por WhatsApp o descargarla manualmente.
 - El botón de colores de la barra superior cambia entre Azul, Océano, Atardecer y Noche; la

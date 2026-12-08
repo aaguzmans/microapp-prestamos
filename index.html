@@ -86,9 +86,13 @@
   @media (min-width: 720px) { #list { grid-template-columns: repeat(2, 1fr); align-items: start; } }
   .card { background: var(--card); border-radius: 14px; padding: 13px; box-shadow: var(--shadow); min-width: 0; }
   .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .card-head h3 { margin: 0; font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card-head h3 { margin: 0; font-size: 15px; min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card-head-tools { display: flex; align-items: center; gap: 6px; flex: none; min-width: 0; }
   .badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-strong); white-space: nowrap; flex: none; }
   .badge.crc { background: var(--success-soft); color: var(--success-strong); }
+  .btn-edit { background: transparent; color: var(--primary-strong); border: 1px solid transparent; padding: 6px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; min-height: 32px; min-width: 32px; flex: none; cursor: pointer; }
+  .btn-edit .ic { width: 16px; height: 16px; }
+  .btn-edit:active { background: var(--primary-soft); }
   .balance { margin: 8px 0 4px; }
   .balance .lbl { display: block; font-size: 11px; color: var(--muted); }
   .balance .val { display: block; font-size: clamp(20px, 7vw, 25px); font-weight: 800; color: var(--ink); }
@@ -260,6 +264,7 @@ const ICONS = {
   out: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="5.6"/><path d="M9 11.7V6.3m0 0L6.7 8.6M9 6.3l2.3 2.3"/></svg>',
   history: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 9a5.4 5.4 0 1 1 1.6 3.8"/><path d="M3.6 12.6V9.4h3.1"/><path d="M9 6.4V9l2.1 1.2"/></svg>',
   trash: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 5.4h9.2M7.1 5V4.1A.9.9 0 0 1 8 3.2h2a.9.9 0 0 1 .9.9V5M5.6 5.4l.55 7.6a1.35 1.35 0 0 0 1.35 1.25h3a1.35 1.35 0 0 0 1.35-1.25l.55-7.6"/><path d="M7.6 8.4v3.6M10.4 8.4v3.6"/></svg>',
+  pencil: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.1 12.7l.7-3.1 6.4-6.4a1.25 1.25 0 0 1 1.8 0l.6.6a1.25 1.25 0 0 1 0 1.8l-6.4 6.4-3.1.7z"/><path d="M11.8 5.3l1.9 1.9"/></svg>',
   share: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="9" r="2.1"/><circle cx="13.5" cy="4.6" r="2.1"/><circle cx="13.5" cy="13.4" r="2.1"/><path d="M7 8.1l4.4-2.5M7 9.9l4.4 2.5"/></svg>',
   save: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 9.4l3.4 3.4 8.2-8.2"/></svg>',
   cancel: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5.5 5.5l7 7m0-7l-7 7"/></svg>'
@@ -335,7 +340,9 @@ function cardHTML(d) {
 
   return (
     '<article class="card">' +
-      '<div class="card-head"><h3>' + esc(d.name) + "</h3>" + badge + "</div>" +
+      '<div class="card-head"><h3>' + esc(d.name) + '</h3><div class="card-head-tools">' + badge +
+        '<button class="btn-edit" type="button" title="Editar nombre de ' + esc(d.name) + '" aria-label="Editar nombre" onclick="uiEditDebtor(\'' + d.id + '\')">' + ic("pencil") + "</button>" +
+      "</div></div>" +
       '<div class="balance"><span class="lbl">Saldo pendiente total</span><span class="val">' + fmtMoney(d, debtorBalance(d)) + "</span></div>" +
       '<div class="loans">' + loansHTML + "</div>" +
       (d.due ? '<div><span class="due">Pago: ' + esc(d.due) + "</span></div>" : "") +
@@ -438,6 +445,32 @@ function saveDebtor() {
     loans: [makeLoan("Préstamo 1", principal, today(), "Préstamo inicial")]
   };
   state.debtors.push(d);
+  save(); closeModal(); render();
+}
+
+/* ===================== Editar nombre de la persona ===================== */
+function uiEditDebtor(debtorId) {
+  const d = state.debtors.find((x) => x.id === debtorId);
+  if (!d) return;
+  openModal(
+    "<h2>Editar nombre</h2>" +
+    '<div class="field"><label>Nombre de la persona</label><input type="text" id="edName" maxlength="60" value="' + esc(d.name) + '" autocomplete="name"></div>' +
+    '<div class="modal-actions">' +
+      '<button class="btn btn-ghost" type="button" onclick="closeModal()">' + ic("cancel") + "<span>Cancelar</span></button>" +
+      '<button class="btn btn-primary" type="button" onclick="saveEditDebtor(\'' + d.id + '\')">' + ic("save") + "<span>Guardar nombre</span></button>" +
+    "</div>"
+  );
+}
+function saveEditDebtor(debtorId) {
+  const d = state.debtors.find((x) => x.id === debtorId);
+  const nameEl = $("#edName");
+  const name = nameEl ? nameEl.value.trim() : "";
+  if (!d || !name) {
+    modalError("Escribe un nombre válido para la persona.");
+    nameEl?.focus();
+    return;
+  }
+  d.name = name;
   save(); closeModal(); render();
 }
 

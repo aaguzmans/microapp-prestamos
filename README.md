@@ -71,13 +71,15 @@ Cuatro tarjetas de resumen:
 | Abonos recibidos (₡) | Total de pagos registrados en colones. |
 
 Debajo, una tarjeta por cada deudor con su saldo total y una caja por cada préstamo: nombre
-del préstamo, monto prestado, abonos y saldo. Cada caja tiene sus propios botones de abono,
-aumento, historial y eliminación; la tarjeta también guarda la fecha de pago y la nota general.
+del préstamo, monto prestado, abonos y saldo. El lápiz junto al nombre permite corregir el
+nombre de la persona. Cada caja tiene sus propios botones de abono, aumento, historial y
+eliminación; la tarjeta también guarda la fecha de pago y la nota general.
 
 ### 1.4 Flujo de uso
 
 1. **Agregar deudor:** botón **Nuevo** (icono `+`); captura nombre, moneda, préstamo inicial,
-   fecha de pago opcional y nota. Se crea el *Préstamo 1* con su primer movimiento.
+   fecha de pago opcional y nota. Se crea el *Préstamo 1* con su primer movimiento. El lápiz
+   junto al nombre abre **Editar nombre** y actualiza únicamente ese campo.
 2. **Préstamo aparte:** botón **Préstamo aparte** de la tarjeta; captura nombre opcional del
    préstamo, monto, fecha y nota. Crea un segmento independiente para esa misma persona.
 3. **Abono dirigido:** en la caja del préstamo, botón **Abono**; el pago solo resta de ese
@@ -144,7 +146,7 @@ Detalles del guardado:
 ### 1.8 Modo offline e instalación (PWA)
 
 - `manifest.webmanifest` define nombre, colores, orientación vertical e íconos de 192 y 512 px.
-- `sw.js` (service worker, caché `prestamos-pwa-v6`) guarda la página, el manifest, los íconos
+- `sw.js` (service worker, caché `prestamos-pwa-v7`) guarda la página, el manifest, los íconos
   y las dos librerías de CDN (Excel y PDF); la primera visita con conexión queda disponible sin
   conexión.
 - Instalación: en Chrome/Android, menú **⋮ → Agregar a pantalla de inicio**; en iOS Safari,
