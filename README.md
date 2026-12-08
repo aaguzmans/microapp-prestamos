@@ -67,22 +67,22 @@ Debajo, una tarjeta por cada deudor con nombre, insignia de moneda, saldo grande
 
 ### 1.4 Flujo de uso
 
-1. **Agregar deudor:** botón *＋ Nuevo deudor*; captura nombre, moneda, préstamo inicial,
+1. **Agregar deudor:** botón **Nuevo** (icono `+`); captura nombre, moneda, préstamo inicial,
    fecha de pago opcional y nota. Se crea el primer movimiento (préstamo inicial).
-2. **Registrar abono:** en la ficha, botón *Registrar abono*; captura monto, fecha (hoy por
-   defecto) y nota opcional. Al guardar: el total de abonos sube, el saldo baja y el movimiento
-   se agrega al historial con su saldo corrido.
-3. **Registrar préstamo:** si la misma persona vuelve a pedir dinero, botón *Registrar préstamo*;
-   captura monto, fecha y nota. Al guardar: el saldo **sube**, el campo *Préstamo adicional* se
-   acumula y el movimiento queda con signo `+`. Usa esta acción en lugar de crear otro deudor
-   con el mismo nombre.
-4. **Ver historial:** botón *Historial* (visible a partir de dos operaciones); muestra el
-   resumen de la ficha y la lista completa de préstamos y abonos, cada línea con etiqueta
-   *Préstamo* o *Abono*, monto con signo `+`/`−`, concepto y saldo corrido.
-5. **Compartir PDF:** dentro del historial, botón *📄 Compartir PDF*; ver sección 1.5.
-6. **Eliminar un deudor:** botón *Eliminar* con confirmación.
-7. **Vaciar registro:** borra todo el contenido local de una vez.
-8. **Exportar a Excel:** botón *⬇ Exportar Excel*; ver sección 1.6.
+2. **Registrar abono:** en la ficha, botón **Abono** (icono de entrada); captura monto, fecha
+   (hoy por defecto) y nota opcional. Al guardar: el total de abonos sube, el saldo baja y el
+   movimiento se agrega al historial con su saldo corrido.
+3. **Registrar préstamo:** si la misma persona vuelve a pedir dinero, botón **Préstamo**
+   (icono de salida); captura monto, fecha y nota. Al guardar: el saldo **sube**, el campo
+   *Préstamo adicional* se acumula y el movimiento queda con signo `+`. Usa esta acción en
+   lugar de crear otro deudor con el mismo nombre.
+4. **Ver historial:** botón **Historial** (icono de reloj; visible a partir de dos operaciones);
+   muestra el resumen de la ficha y la lista completa de préstamos y abonos, cada línea con
+   etiqueta *Préstamo* o *Abono*, monto con signo `+`/`−`, concepto y saldo corrido.
+5. **Compartir PDF:** dentro del historial, botón **PDF** (icono de compartir); ver sección 1.5.
+6. **Eliminar un deudor:** botón con icono de papelera y confirmación.
+7. **Vaciar registro:** botón **Vaciar** de la barra superior; borra todo el contenido local.
+8. **Exportar a Excel:** botón **Excel** de la barra superior; ver sección 1.6.
 
 ### 1.5 Historial por deudor y PDF para compartir por WhatsApp
 
@@ -94,7 +94,7 @@ registro):
   resta), nota del movimiento, monto y saldo después de cada operación.
 - Pie con totales de abonos, préstamos adicionales y saldo final.
 
-El botón **📄 Compartir PDF** genera un archivo `historial-nombre-deudor-AAAA-MM-DD.pdf` con
+El botón **PDF** (icono de compartir) genera un archivo `historial-nombre-deudor-AAAA-MM-DD.pdf` con
 encabezado, resumen, tabla (Fecha, Tipo, Concepto, Monto, Saldo) y totales:
 
 - En celulares compatibles con la API nativa de compartir archivos (Android Chrome, la mayoría
@@ -107,7 +107,7 @@ encabezado, resumen, tabla (Fecha, Tipo, Concepto, Monto, Saldo) y totales:
 
 ### 1.6 Exportar a Excel (respaldo)
 
-El botón verde **⬇ Exportar Excel** genera un libro `.xlsx` con dos hojas:
+El botón verde **Excel** genera un libro `.xlsx` con dos hojas:
 
 - **Resumen:** una fila por deudor con nombre, moneda, préstamo inicial, préstamo adicional
   (acumula todos los nuevos préstamos de esa persona), abonos recibidos, saldo pendiente,
@@ -136,13 +136,24 @@ Detalles del guardado:
 ### 1.8 Modo offline e instalación (PWA)
 
 - `manifest.webmanifest` define nombre, colores, orientación vertical e íconos de 192 y 512 px.
-- `sw.js` (service worker, caché `prestamos-pwa-v3`) guarda la página, el manifest, los íconos y
-  las dos librerías de CDN (Excel y PDF); la primera visita con conexión queda disponible sin
+- `sw.js` (service worker, caché `prestamos-pwa-v4`) guarda la página, el manifest, los íconos
+  y las dos librerías de CDN (Excel y PDF); la primera visita con conexión queda disponible sin
   conexión.
 - Instalación: en Chrome/Android, menú **⋮ → Agregar a pantalla de inicio**; en iOS Safari,
   **Compartir → Agregar a pantalla de inicio**.
 - El service worker solo opera en `https://` o `localhost`; en desarrollo local se sirve con
   un servidor pequeño (ver sección 4).
+
+### 1.9 Diseño adaptable e iconos
+
+- La interfaz usa espaciados, radios y tipados escalables (`clamp`) para que los totales, tarjetas
+  y botones no se rompan en pantallas angostas; no hay desplazamiento horizontal en teléfonos de
+  ~360–390 px ni en escritorio.
+- Los botones combinan icono y etiqueta corta; la eliminación de deudor usa solo el icono de
+  papelera para reducir texto. El modal de captura se muestra como hoja inferior en móvil y
+  centrado en pantallas grandes.
+- En pantallas de al menos 720 px las tarjetas pasan a una rejilla de dos columnas; en móvil se
+  apilan en una sola columna.
 
 ---
 

@@ -13,85 +13,105 @@
 <script src="https://fastly.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://fastly.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <style>
+  :root {
+    --blue: #4472C4; --blue-dark: #1F4E8C; --green: #2E9E6B; --green-dark: #0F7A4D;
+    --ink: #1F2937; --muted: #64748B; --line: #E5ECF6; --bg: #F4F7FB; --card: #fff;
+    --danger: #B23B3B; --radius: 14px; --shadow: 0 1px 4px rgba(30, 60, 120, .08);
+  }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body {
-    background: #F4F7FB;
-    color: #1F2937;
+    background: var(--bg); color: var(--ink);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     -webkit-text-size-adjust: 100%;
   }
-  .topbar {
-    position: sticky; top: 0; z-index: 20;
-    background: #4472C4; color: #fff;
-    padding: 14px 16px;
-    box-shadow: 0 2px 8px rgba(30, 60, 120, .18);
-  }
-  .topbar h1 { margin: 0; font-size: 18px; font-weight: 700; }
-  .topbar p { margin: 3px 0 0; font-size: 12px; opacity: .88; }
-  .wrap { max-width: 560px; margin: 0 auto; padding: 16px 14px 70px; }
-  .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-  .stat { background: #fff; border-radius: 14px; padding: 12px 14px; box-shadow: 0 1px 4px rgba(30, 60, 120, .08); }
-  .stat .label { display: block; font-size: 12px; color: #64748b; }
-  .stat .value { display: block; font-size: 19px; font-weight: 800; margin-top: 5px; }
-  .stat.usd .value { color: #1F4E8C; }
-  .stat.crc .value { color: #0F7A4D; }
-  .stat.muted .value { color: #475569; font-size: 17px; }
-  .toolbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-  .btn { appearance: none; border: 0; border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
-  .btn-primary { background: #4472C4; color: #fff; flex: 1; }
-  .btn-exp { background: #2E9E6B; color: #fff; }
-  .btn-ghost { background: #fff; color: #4472C4; border: 1px solid #C9D8F2; }
-  .card { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(30, 60, 120, .08); }
+  button svg { display: block; }
+  .topbar { position: sticky; top: 0; z-index: 20; background: var(--blue); color: #fff; padding: 12px 16px; box-shadow: 0 2px 8px rgba(30, 60, 120, .18); }
+  .topbar h1 { margin: 0; font-size: 17px; font-weight: 700; }
+  .topbar p { margin: 3px 0 0; font-size: 11.5px; opacity: .88; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 14px 12px 72px; }
+  @media (min-width: 720px) { .wrap { padding: 20px 20px 80px; } }
+
+  .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .stat { background: var(--card); border-radius: var(--radius); padding: 10px 12px; box-shadow: var(--shadow); min-width: 0; }
+  .stat .label { display: block; font-size: 11px; color: var(--muted); }
+  .stat .value { display: block; font-size: clamp(16px, 4.6vw, 20px); font-weight: 800; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stat.usd .value { color: var(--blue-dark); }
+  .stat.crc .value { color: var(--green-dark); }
+  .stat.muted .value { color: #475569; font-size: clamp(15px, 4.2vw, 18px); }
+
+  .toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .btn { appearance: none; border: 0; border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+  .btn .ic { width: 15px; height: 15px; flex: none; }
+  .btn-primary { background: var(--blue); color: #fff; }
+  .btn-exp { background: var(--green); color: #fff; }
+  .btn-ghost { background: #fff; color: var(--blue-dark); border: 1px solid #C9D8F2; }
+  .toolbar .btn-primary, .toolbar .btn-exp { flex: 1 1 140px; }
+  .toolbar .btn-ghost { flex: 1 1 100%; }
+  @media (min-width: 560px) { .toolbar .btn-ghost { flex: 1 1 160px; } }
+
+  #list { display: grid; gap: 12px; }
+  @media (min-width: 720px) { #list { grid-template-columns: repeat(2, 1fr); } }
+  .card { background: var(--card); border-radius: var(--radius); padding: 13px; box-shadow: var(--shadow); min-width: 0; }
   .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .card-head h3 { margin: 0; font-size: 16px; }
-  .badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #EAF0FA; color: #1F4E8C; white-space: nowrap; }
-  .badge.crc { background: #E6F6EE; color: #0F7A4D; }
-  .balance { margin: 10px 0 6px; }
-  .balance .lbl { display: block; font-size: 12px; color: #64748b; }
-  .balance .val { display: block; font-size: 24px; font-weight: 800; color: #1F2937; }
-  .rows { font-size: 13px; }
-  .rows .row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-top: 1px dashed #E5ECF6; }
-  .rows .row span:first-child { color: #64748b; }
+  .card-head h3 { margin: 0; font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #EAF0FA; color: var(--blue-dark); white-space: nowrap; flex: none; }
+  .badge.crc { background: #E6F6EE; color: var(--green-dark); }
+  .balance { margin: 8px 0 4px; }
+  .balance .lbl { display: block; font-size: 11px; color: var(--muted); }
+  .balance .val { display: block; font-size: clamp(20px, 7vw, 25px); font-weight: 800; color: var(--ink); }
+  .rows { font-size: 12.5px; }
+  .rows .row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-top: 1px dashed var(--line); }
+  .rows .row span:first-child { color: var(--muted); }
   .rows .row span:last-child { font-weight: 600; }
-  .due { display: inline-block; margin: 8px 0 0; font-size: 12px; background: #FFF2CC; color: #8A6D00; padding: 4px 10px; border-radius: 8px; }
-  .note { font-size: 12px; color: #5B6B82; margin: 8px 0 0; line-height: 1.45; }
-  .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
-  .btn-sm { padding: 8px 12px; font-size: 13px; border-radius: 9px; }
-  .btn-abono { background: #2E9E6B; color: #fff; }
-  .btn-prestamo { background: #EAF0FA; color: #1F4E8C; border: 1px solid #C9D8F2; }
-  .btn-mov { background: #EAF0FA; color: #1F4E8C; }
-  .btn-del { background: #fff; color: #B23B3B; border: 1px solid #F0C9C9; margin-left: auto; }
+  .due { display: inline-block; margin: 6px 0 0; font-size: 11px; background: #FFF2CC; color: #8A6D00; padding: 3px 9px; border-radius: 8px; }
+  .note { font-size: 11.5px; color: #5B6B82; margin: 6px 0 0; line-height: 1.45; }
+
+  .actions { display: flex; gap: 7px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 9px; gap: 5px; }
+  .btn-sm .ic { width: 14px; height: 14px; }
+  .btn-abono { background: var(--green); color: #fff; }
+  .btn-prestamo { background: #EAF0FA; color: var(--blue-dark); border: 1px solid #C9D8F2; }
+  .btn-mov { background: #EAF0FA; color: var(--blue-dark); }
+  .btn-del { background: #fff; color: var(--danger); border: 1px solid #F0C9C9; margin-left: auto; padding: 7px 9px; }
+
   .modal[hidden] { display: none; }
   .modal { position: fixed; inset: 0; background: rgba(20, 35, 60, .45); display: flex; align-items: flex-end; justify-content: center; z-index: 30; }
   @media (min-width: 560px) { .modal { align-items: center; } }
-  .modal-panel { background: #fff; width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 18px; max-height: 86vh; overflow: auto; }
+  .modal-panel { background: #fff; width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 16px; max-height: 88vh; overflow: auto; }
   @media (min-width: 560px) { .modal-panel { border-radius: 18px; } }
-  .modal-panel h2 { margin: 0 0 14px; font-size: 16px; }
-  .field { margin-bottom: 12px; }
-  .field label { display: block; font-size: 12px; color: #64748b; margin-bottom: 5px; font-weight: 600; }
-  .field input, .field select, .field textarea { width: 100%; padding: 10px 12px; border: 1px solid #D5DFEC; border-radius: 10px; font-size: 14px; font-family: inherit; background: #fff; }
-  .field textarea { resize: vertical; min-height: 56px; }
-  .modal-actions { display: flex; gap: 10px; margin-top: 14px; }
+  .modal-panel h2 { margin: 0 0 12px; font-size: 15.5px; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+  .field input, .field select, .field textarea { width: 100%; padding: 9px 11px; border: 1px solid #D5DFEC; border-radius: 10px; font-size: 13.5px; font-family: inherit; background: #fff; min-width: 0; }
+  .field textarea { resize: vertical; min-height: 52px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 12px; }
   .modal-actions .btn { flex: 1; }
-  .mov { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid #EEF2F8; font-size: 13px; }
-  .mov:last-child { border-bottom: 0; }
-  .mov .when { color: #64748b; min-width: 58px; }
-  .mov .what { flex: 1; }
-  .mov .amt-pre { color: #1F4E8C; font-weight: 700; white-space: nowrap; }
-  .mov .amt-ab { color: #0F7A4D; font-weight: 700; white-space: nowrap; }
-  .mov .bal { color: #475569; min-width: 86px; text-align: right; }
-  .kind { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-right: 6px; }
-  .kind.prestamo { background: #EAF0FA; color: #1F4E8C; }
-  .kind.abono { background: #E6F6EE; color: #0F7A4D; }
-  .hist-sum { background: #F7FAFE; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-size: 13px; }
+
+  .hist-sum { background: #F7FAFE; border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; font-size: 12.5px; }
   .hist-sum .hrow, .hist-totals .hrow { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
+  .hist-sum .hrow span:first-child, .hist-totals .hrow span:first-child { color: var(--muted); }
   .hist-sum .hrow b, .hist-totals .hrow b { font-weight: 700; }
-  .hist-totals { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #D5DFEC; font-size: 13px; }
-  .btn-pdf { background: #EAF0FA; color: #1F4E8C; border: 1px solid #C9D8F2; }
-  .hint-small { font-size: 12px; color: #8A97A8; margin: 10px 0 0; line-height: 1.5; }
-  .empty { text-align: center; color: #8A97A8; font-size: 14px; padding: 30px 0; }
-  .hint { font-size: 12px; color: #8A97A8; text-align: center; margin: 18px 0 0; line-height: 1.5; }
+  .hist-totals { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12.5px; }
+  .mov { padding: 8px 0; border-bottom: 1px solid #EEF2F8; }
+  .mov:last-of-type { border-bottom: 0; }
+  .m-line1 { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .kind { display: inline-block; font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; flex: none; }
+  .kind.prestamo { background: #EAF0FA; color: var(--blue-dark); }
+  .kind.abono { background: #E6F6EE; color: var(--green-dark); }
+  .m-label { flex: 1; min-width: 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .amt-pre { color: var(--blue-dark); font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+  .amt-ab { color: var(--green-dark); font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+  .m-line2 { display: flex; justify-content: space-between; gap: 10px; margin-top: 2px; font-size: 11px; color: var(--muted); }
+  .btn-pdf { background: #EAF0FA; color: var(--blue-dark); border: 1px solid #C9D8F2; }
+  .hint-small { font-size: 11.5px; color: #8A97A8; margin: 10px 0 0; line-height: 1.5; }
+  .empty { text-align: center; color: #8A97A8; font-size: 13.5px; padding: 28px 0; }
+  .hint { font-size: 11.5px; color: #8A97A8; text-align: center; margin: 16px 0 0; line-height: 1.5; }
+  @media (max-width: 380px) {
+    .btn { font-size: 12px; padding: 8px 10px; }
+    .card-head h3 { font-size: 14px; }
+    .btn-sm { font-size: 11.5px; padding: 6px 9px; }
+  }
 </style>
 </head>
 <body>
@@ -104,14 +124,14 @@
   <section class="totals" id="totals"></section>
 
   <div class="toolbar">
-    <button class="btn btn-primary" type="button" onclick="uiNewDebtor()">＋ Nuevo deudor</button>
-    <button class="btn btn-exp" type="button" onclick="exportExcel()">⬇ Exportar Excel</button>
-    <button class="btn btn-ghost" type="button" onclick="clearAll()">Vaciar registro</button>
+    <button class="btn btn-primary" type="button" title="Agregar nuevo deudor" onclick="uiNewDebtor()"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9 4v10M4 9h10"/></svg><span>Nuevo</span></button>
+    <button class="btn btn-exp" type="button" title="Descargar respaldo en Excel" onclick="exportExcel()"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v8m0 0L5.7 7.7M9 11l3.3-3.3"/><path d="M3.8 13.4v1.1a1.5 1.5 0 0 0 1.5 1.5h7.4a1.5 1.5 0 0 0 1.5-1.5v-1.1"/></svg><span>Excel</span></button>
+    <button class="btn btn-ghost" type="button" title="Borrar todo el registro" onclick="clearAll()"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 5.4h9.2M7.1 5V4.1A.9.9 0 0 1 8 3.2h2a.9.9 0 0 1 .9.9V5M5.6 5.4l.55 7.6a1.35 1.35 0 0 0 1.35 1.25h3a1.35 1.35 0 0 0 1.35-1.25l.55-7.6"/><path d="M7.6 8.4v3.6M10.4 8.4v3.6"/></svg><span>Vaciar</span></button>
   </div>
 
   <section id="list"></section>
 
-  <p class="hint">Los datos se guardan en este dispositivo. Usa «⬇ Exportar Excel» para respaldarlos en un archivo .xlsx. Para instalar la app: menú ⋮ → «Agregar a pantalla de inicio».</p>
+  <p class="hint">Datos guardados en este dispositivo: usa <strong>Excel</strong> para respaldar y <strong>Historial → PDF</strong> para compartir. Instala con ⋮ → Agregar a pantalla de inicio.</p>
 </main>
 
 <div class="modal" id="modal" hidden>
@@ -142,6 +162,17 @@ function save() {
 /* ===================== Utilidades ===================== */
 const $ = (sel) => document.querySelector(sel);
 const balance = (d) => d.principal + d.extra - d.paid;
+const ICONS = {
+  in: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="5.6"/><path d="M9 6.3v5.4m0 0L6.7 9.4M9 11.7l2.3-2.3"/></svg>',
+  out: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="5.6"/><path d="M9 11.7V6.3m0 0L6.7 8.6M9 6.3l2.3 2.3"/></svg>',
+  history: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 9a5.4 5.4 0 1 1 1.6 3.8"/><path d="M3.6 12.6V9.4h3.1"/><path d="M9 6.4V9l2.1 1.2"/></svg>',
+  trash: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 5.4h9.2M7.1 5V4.1A.9.9 0 0 1 8 3.2h2a.9.9 0 0 1 .9.9V5M5.6 5.4l.55 7.6a1.35 1.35 0 0 0 1.35 1.25h3a1.35 1.35 0 0 0 1.35-1.25l.55-7.6"/><path d="M7.6 8.4v3.6M10.4 8.4v3.6"/></svg>',
+  share: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="9" r="2.1"/><circle cx="13.5" cy="4.6" r="2.1"/><circle cx="13.5" cy="13.4" r="2.1"/><path d="M7 8.1l4.4-2.5M7 9.9l4.4 2.5"/></svg>',
+  file: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.1 3.4h4.7l3.1 3.1v8a1.5 1.5 0 0 1-1.5 1.5H5.1a1.5 1.5 0 0 1-1.5-1.5v-9.6a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M9.8 3.4v3.1h3.1M6.9 8.4h4.2M6.9 10.9h4.2"/></svg>',
+  save: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 9.4l3.4 3.4 8.2-8.2"/></svg>',
+  cancel: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5.5 5.5l7 7m0-7l-7 7"/></svg>'
+};
+const ic = (name) => ICONS[name] || "";
 function fmtUSD(n) { return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function fmtCRC(n) { return "₡" + Math.round(Number(n)).toLocaleString("es-CR"); }
 function fmtMoney(d, n) { return d.currency === "USD" ? fmtUSD(n) : fmtCRC(n); }
@@ -165,7 +196,7 @@ function render() {
 
   const list = $("#list");
   if (!state.debtors.length) {
-    list.innerHTML = '<p class="empty">Aún no hay préstamos registrados.<br>Usa <strong>＋ Nuevo deudor</strong> para empezar tu registro.</p>';
+    list.innerHTML = '<p class="empty">Aún no hay préstamos registrados.<br>Usa el botón <strong>Nuevo</strong> para empezar tu registro.</p>';
     return;
   }
   list.innerHTML = state.debtors.map(cardHTML).join("");
@@ -176,7 +207,7 @@ function cardHTML(d) {
   const badge = d.currency === "USD" ? '<span class="badge">USD</span>' : '<span class="badge crc">CRC ₡</span>';
   const movCount = d.movements.length;
   const movBtn = movCount > 1
-    ? '<button class="btn btn-sm btn-mov" type="button" onclick="uiMovements(\'' + d.id + '\')">Historial</button>'
+    ? '<button class="btn btn-sm btn-mov" type="button" title="Ver historial y compartir PDF" onclick="uiMovements(\'' + d.id + '\')">' + ic("history") + "<span>Historial</span></button>"
     : "";
   return (
     '<article class="card">' +
@@ -190,10 +221,10 @@ function cardHTML(d) {
       (d.due ? '<div><span class="due">Pago: ' + esc(d.due) + "</span></div>" : "") +
       (d.note ? '<p class="note">' + esc(d.note) + "</p>" : "") +
       '<div class="actions">' +
-        '<button class="btn btn-sm btn-abono" type="button" onclick="uiAbono(\'' + d.id + '\')">Registrar abono</button>' +
-        '<button class="btn btn-sm btn-prestamo" type="button" onclick="uiPrestamo(\'' + d.id + '\')">Registrar préstamo</button>' +
+        '<button class="btn btn-sm btn-abono" type="button" title="Registrar un pago (abono)" onclick="uiAbono(\'' + d.id + '\')">' + ic("in") + "<span>Abono</span></button>" +
+        '<button class="btn btn-sm btn-prestamo" type="button" title="Registrar otro préstamo (sube el saldo)" onclick="uiPrestamo(\'' + d.id + '\')">' + ic("out") + "<span>Préstamo</span></button>" +
         movBtn +
-        '<button class="btn btn-sm btn-del" type="button" onclick="removeDebtor(\'' + d.id + '\')">Eliminar</button>' +
+        '<button class="btn btn-sm btn-del" type="button" title="Eliminar deudor" aria-label="Eliminar deudor" onclick="removeDebtor(\'' + d.id + '\')">' + ic("trash") + "</button>" +
       "</div>" +
     "</article>"
   );
@@ -221,8 +252,8 @@ function uiAbono(id) {
     '<div class="field"><label>Nota (opcional)</label>' +
       '<textarea id="abNota" placeholder="Ej. abono quincenal"></textarea></div>' +
     '<div class="modal-actions">' +
-      '<button class="btn btn-ghost" type="button" onclick="closeModal()">Cancelar</button>' +
-      '<button class="btn btn-primary" type="button" onclick="saveAbono(\'' + id + '\')">Guardar abono</button>' +
+      '<button class="btn btn-ghost" type="button" onclick="closeModal()">' + ic("cancel") + "<span>Cancelar</span></button>" +
+      '<button class="btn btn-primary" type="button" onclick="saveAbono(\'' + id + '\')">' + ic("in") + "<span>Guardar abono</span></button>" +
     "</div>"
   );
 }
@@ -237,7 +268,7 @@ function saveAbono(id) {
   const newBal = lastBal - amount;
   d.movements.push({
     date: date,
-    label: note || "Abono",
+    label: note || "Pago",
     kind: "abono",
     amount: amount,
     balance: newBal
@@ -259,8 +290,8 @@ function uiPrestamo(id) {
     '<div class="field"><label>Nota (opcional)</label>' +
       '<textarea id="prNota" placeholder="Ej. préstamo adicional para emergencia"></textarea></div>' +
     '<div class="modal-actions">' +
-      '<button class="btn btn-ghost" type="button" onclick="closeModal()">Cancelar</button>' +
-      '<button class="btn btn-primary" type="button" onclick="savePrestamo(\'' + id + '\')">Guardar préstamo</button>' +
+      '<button class="btn btn-ghost" type="button" onclick="closeModal()">' + ic("cancel") + "<span>Cancelar</span></button>" +
+      '<button class="btn btn-primary" type="button" onclick="savePrestamo(\'' + id + '\')">' + ic("out") + "<span>Guardar préstamo</span></button>" +
     "</div>"
   );
 }
@@ -294,8 +325,8 @@ function uiNewDebtor() {
     '<div class="field"><label>Fecha de pago (opcional)</label><input type="text" id="ndDue" placeholder="Ej. 20 de diciembre"></div>' +
     '<div class="field"><label>Nota (opcional)</label><textarea id="ndNote" placeholder="Detalles del préstamo"></textarea></div>' +
     '<div class="modal-actions">' +
-      '<button class="btn btn-ghost" type="button" onclick="closeModal()">Cancelar</button>' +
-      '<button class="btn btn-primary" type="button" onclick="saveDebtor()">Guardar</button>' +
+      '<button class="btn btn-ghost" type="button" onclick="closeModal()">' + ic("cancel") + "<span>Cancelar</span></button>" +
+      '<button class="btn btn-primary" type="button" onclick="saveDebtor()">' + ic("save") + "<span>Guardar</span></button>" +
     "</div>"
   );
 }
@@ -334,14 +365,19 @@ function uiMovements(id) {
     "</div>";
 
   const rows = d.movements.map((m) => {
-    const date = m.date ? '<span class="when">' + esc(m.date) + "</span>" : '<span class="when">s/f</span>';
+    const date = m.date || "s/f";
     const badge = m.kind === "abono"
       ? '<span class="kind abono">Abono</span>'
       : '<span class="kind prestamo">Préstamo</span>';
     const amt = m.kind === "prestamo"
       ? '<span class="amt-pre">+ ' + fmtMoney(d, m.amount) + "</span>"
       : '<span class="amt-ab">− ' + fmtMoney(d, m.amount) + "</span>";
-    return '<div class="mov">' + date + '<span class="what">' + badge + " " + esc(m.label) + "</span>" + amt + '<span class="bal">Saldo ' + fmtMoney(d, m.balance) + "</span></div>";
+    return (
+      '<div class="mov">' +
+        '<div class="m-line1">' + badge + '<span class="m-label">' + esc(m.label) + "</span>" + amt + "</div>" +
+        '<div class="m-line2"><span>' + date + "</span><span>Saldo " + fmtMoney(d, m.balance) + "</span></div>" +
+      "</div>"
+    );
   }).join("");
 
   const totals =
@@ -354,7 +390,7 @@ function uiMovements(id) {
   openModal(
     "<h2>Historial · " + esc(d.name) + "</h2>" + summary + rows + totals +
     '<div class="modal-actions">' +
-      '<button class="btn btn-pdf" type="button" onclick="shareHistoryPDF(\'' + d.id + '\')">📄 Compartir PDF</button>' +
+      '<button class="btn btn-pdf" type="button" title="Compartir historial en PDF por WhatsApp" onclick="shareHistoryPDF(\'' + d.id + '\')">' + ic("share") + "<span>PDF</span></button>" +
       '<button class="btn btn-primary" type="button" onclick="closeModal()">Cerrar</button>' +
     "</div>" +
     '<p class="hint-small">El PDF puede enviarse por WhatsApp: en el menú elige WhatsApp; si el navegador no permite compartir archivos, se descarga y lo adjuntas manualmente.</p>'
