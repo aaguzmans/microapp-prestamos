@@ -58,11 +58,18 @@ git push -u origin main
 - El archivo `.nojekyll` evita que Jekyll procese la carpeta.
 - Los datos de la app se guardan en `localStorage` del dispositivo (`prestamos_pwa_v3`); no se
   suben al repo. Los registros de versiones anteriores se migran al abrir la app.
-- El botón **Excel** genera un `.xlsx` con las hojas *Resumen*, *Prestamos* y *Movimientos*.
+- El botón **Excel** genera un `.xlsx` con las hojas *Resumen*, *Prestamos* y *Movimientos*;
+  *Resumen* incluye el teléfono de cada persona.
+- El botón **Respaldo** descarga un JSON con todo el registro; **Restaurar** lo recupera y
+  reemplaza el local tras confirmar.
 - Cada persona puede tener varios préstamos separados; el botón **Abono** aplica al préstamo
   seleccionado y **Aumentar** suma al mismo préstamo.
-- El lápiz junto al nombre de la tarjeta permite editar el nombre de la persona sin borrar sus
-  préstamos, abonos ni movimientos.
+- El lápiz de la tarjeta edita nombre, teléfono, fecha de pago y nota, sin borrar préstamos,
+  abonos ni movimientos.
+- La fecha de pago real muestra **vencido**, **vence pronto** o **al día**; las tarjetas
+  vencidas aparecen primero.
+- Con teléfono registrado, el botón **WhatsApp** abre un mensaje con el saldo y estado; el PDF
+  del historial se adjunta manualmente en el chat.
 - Dentro del botón **Historial** de cada préstamo, el botón **PDF** genera el resumen y la
   tabla de ese segmento para enviarla por WhatsApp o descargarla manualmente.
 - El botón de colores de la barra superior cambia entre Azul, Océano, Atardecer y Noche; la

@@ -78,9 +78,12 @@
   .btn-primary { background: var(--primary); color: #fff; }
   .btn-exp { background: var(--success); color: #fff; }
   .btn-ghost { background: var(--card); color: var(--primary-strong); border: 1px solid var(--line); }
+  .btn-backup { background: var(--card); color: var(--primary-strong); border: 1px solid var(--line); }
+  .btn-restore { background: var(--card); color: var(--primary-strong); border: 1px solid var(--line); }
   .toolbar .btn-primary, .toolbar .btn-exp { flex: 1 1 140px; }
+  .toolbar .btn-backup, .toolbar .btn-restore { flex: 1 1 140px; }
   .toolbar .btn-ghost { flex: 1 1 100%; }
-  @media (min-width: 560px) { .toolbar .btn-ghost { flex: 1 1 160px; } }
+  @media (min-width: 560px) { .toolbar .btn-ghost, .toolbar .btn-backup, .toolbar .btn-restore { flex: 1 1 160px; } }
 
   #list { display: grid; gap: 12px; }
   @media (min-width: 720px) { #list { grid-template-columns: repeat(2, 1fr); align-items: start; } }
@@ -104,7 +107,11 @@
   .loan-bal { font-weight: 800; font-size: 13px; color: var(--primary-strong); white-space: nowrap; }
   .loan-sub { font-size: 11px; color: var(--muted); margin: 2px 0 7px; }
   .loan-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .due { display: inline-block; margin: 6px 0 0; font-size: 11px; background: var(--warning-bg); color: var(--warning-fg); padding: 3px 9px; border-radius: 8px; }
+  .due { display: inline-block; margin: 6px 0 0; font-size: 11px; background: var(--warning-bg); color: var(--warning-fg); padding: 3px 9px; border-radius: 8px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .due.is-vencido { background: var(--danger-soft, #FBEAEA); color: var(--danger); }
+  .due.is-proximo { background: var(--warning-bg); color: var(--warning-fg); }
+  .due.is-al-dia, .due.is-pagado { background: var(--success-soft); color: var(--success-strong); }
+  .btn-wa { background: #25A85A; color: #fff; }
   .note { font-size: 11.5px; color: var(--muted); margin: 6px 0 0; line-height: 1.45; }
   .actions { display: flex; gap: 7px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
   .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 9px; gap: 5px; }
@@ -181,13 +188,17 @@
   <div class="toolbar">
     <button class="btn btn-primary" type="button" title="Agregar nuevo deudor" onclick="uiNewDebtor()"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9 4v10M4 9h10"/></svg><span>Nuevo</span></button>
     <button class="btn btn-exp" type="button" title="Descargar respaldo en Excel" onclick="exportExcel()"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v8m0 0L5.7 7.7M9 11l3.3-3.3"/><path d="M3.8 13.4v1.1a1.5 1.5 0 0 0 1.5 1.5h7.4a1.5 1.5 0 0 0 1.5-1.5v-1.1"/></svg><span>Excel</span></button>
+    <button class="btn btn-backup" type="button" title="Descargar respaldo JSON de toda la app" onclick="exportBackup()"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.4v7.3m0 0L6.2 7.9M9 10.7l2.8-2.8"/><path d="M3.7 13.2v1.2a1.5 1.5 0 0 0 1.5 1.5h7.6a1.5 1.5 0 0 0 1.5-1.5v-1.2"/></svg><span>Respaldo</span></button>
+    <button class="btn btn-restore" type="button" title="Restaurar un respaldo JSON" onclick="importBackup()"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14.6V7.3m0 0L6.2 10M9 7.3l2.8 2.8"/><path d="M3.7 4.8V3.6a1.5 1.5 0 0 1 1.5-1.5h7.6a1.5 1.5 0 0 1 1.5 1.5v1.2"/></svg><span>Restaurar</span></button>
     <button class="btn btn-ghost" type="button" title="Borrar todo el registro" onclick="clearAll()"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 5.4h9.2M7.1 5V4.1A.9.9 0 0 1 8 3.2h2a.9.9 0 0 1 .9.9V5M5.6 5.4l.55 7.6a1.35 1.35 0 0 0 1.35 1.25h3a1.35 1.35 0 0 0 1.35-1.25l.55-7.6"/><path d="M7.6 8.4v3.6M10.4 8.4v3.6"/></svg><span>Vaciar</span></button>
   </div>
 
   <section id="list"></section>
 
-  <p class="hint">Datos guardados en este dispositivo: usa <strong>Excel</strong> para respaldar y <strong>Historial → PDF</strong> para compartir. Instala con ⋮ → Agregar a pantalla de inicio.</p>
+  <p class="hint">Datos guardados en este dispositivo: usa <strong>Respaldo</strong> para copiar toda la información, <strong>Excel</strong> para hojas de cálculo y <strong>Historial → PDF</strong> para compartir. Instala con ⋮ → Agregar a pantalla de inicio.</p>
 </main>
+
+<input type="file" id="restoreFile" accept="application/json,.json" hidden>
 
 <div class="modal" id="modal" hidden>
   <div class="modal-panel" id="modalPanel"></div>
@@ -230,7 +241,7 @@ function normalizeDebtor(d) {
     movements.forEach((m) => { bal += m.kind === "abono" ? -Number(m.amount) : Number(m.amount); m.balance = bal; });
     loans = [{ id: (d.id || uid()) + "-l1", title: "Préstamo 1", principal: (Number(d.principal) || 0) + (Number(d.extra) || 0), paid: Number(d.paid) || 0, movements }];
   }
-  return { id: d.id || uid(), name: d.name, currency: d.currency || "CRC", due: d.due || "", note: d.note || "", loans };
+  return { id: d.id || uid(), name: d.name, currency: d.currency || "CRC", phone: String(d.phone || "").trim(), due: d.due || "", note: d.note || "", loans };
 }
 function load() {
   try {
@@ -266,6 +277,7 @@ const ICONS = {
   trash: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 5.4h9.2M7.1 5V4.1A.9.9 0 0 1 8 3.2h2a.9.9 0 0 1 .9.9V5M5.6 5.4l.55 7.6a1.35 1.35 0 0 0 1.35 1.25h3a1.35 1.35 0 0 0 1.35-1.25l.55-7.6"/><path d="M7.6 8.4v3.6M10.4 8.4v3.6"/></svg>',
   pencil: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.1 12.7l.7-3.1 6.4-6.4a1.25 1.25 0 0 1 1.8 0l.6.6a1.25 1.25 0 0 1 0 1.8l-6.4 6.4-3.1.7z"/><path d="M11.8 5.3l1.9 1.9"/></svg>',
   share: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="9" r="2.1"/><circle cx="13.5" cy="4.6" r="2.1"/><circle cx="13.5" cy="13.4" r="2.1"/><path d="M7 8.1l4.4-2.5M7 9.9l4.4 2.5"/></svg>',
+  wa: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.3 3.2h2.1l.9 2.4-1.4 1.2a11 11 0 0 0 4.3 4.3l1.2-1.4 2.4.9v2.1a1.1 1.1 0 0 1-1.2 1.1A13.2 13.2 0 0 1 3.2 4.4a1.1 1.1 0 0 1 1.1-1.2z"/></svg>',
   save: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 9.4l3.4 3.4 8.2-8.2"/></svg>',
   cancel: '<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5.5 5.5l7 7m0-7l-7 7"/></svg>'
 };
@@ -275,6 +287,33 @@ function fmtCRC(n) { return "₡" + Math.round(Number(n)).toLocaleString("es-CR"
 function fmtMoney(d, n) { return d.currency === "USD" ? fmtUSD(n) : fmtCRC(n); }
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function today() { return new Date().toISOString().slice(0, 10); }
+function startDay(iso) {
+  const [y, m, d] = String(iso || "").split("-").map(Number);
+  if (!y || !m || !d) return null;
+  return new Date(y, m - 1, d);
+}
+function diffDays(iso) {
+  const due = startDay(iso);
+  if (!due) return null;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((due - today) / 86400000);
+}
+function fmtDueDate(iso) {
+  const due = startDay(iso);
+  if (!due) return esc(iso);
+  return due.toLocaleDateString("es-CR", { day: "numeric", month: "short", year: due.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined });
+}
+function dueStatus(d) {
+  const balance = debtorBalance(d);
+  if (!d.due) return { kind: "none" };
+  const diff = diffDays(d.due);
+  if (diff === null) return { kind: "text", label: d.due };
+  if (balance <= 0) return { kind: "pagado", label: "Pagado" };
+  if (diff < 0) return { kind: "vencido", label: "Vencido hace " + Math.abs(diff) + (Math.abs(diff) === 1 ? " día" : " días") };
+  if (diff <= 7) return { kind: "proximo", label: diff === 0 ? "Vence hoy" : "Vence en " + diff + (diff === 1 ? " día" : " días") };
+  return { kind: "al-dia", label: "Pago: " + fmtDueDate(d.due) };
+}
 function uid() { return "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function findLoan(loanId) {
   for (const d of state.debtors) {
@@ -307,11 +346,13 @@ function render() {
   const crc = state.debtors.filter((d) => d.currency === "CRC").reduce((s, d) => s + debtorBalance(d), 0);
   const active = state.debtors.filter((d) => debtorBalance(d) > 0).length;
   const paidCrc = state.debtors.filter((d) => d.currency === "CRC").reduce((s, d) => s + debtorPaid(d), 0);
+  const overdue = state.debtors.filter((d) => dueStatus(d).kind === "vencido").length;
 
   $("#totals").innerHTML = [
     '<div class="stat usd"><span class="label">Pendiente en USD</span><span class="value">' + fmtUSD(usd) + "</span></div>",
     '<div class="stat crc"><span class="label">Pendiente en colones</span><span class="value">' + fmtCRC(crc) + "</span></div>",
     '<div class="stat muted"><span class="label">Deudores con saldo</span><span class="value">' + active + "</span></div>",
+    '<div class="stat muted"><span class="label">Deudores vencidos</span><span class="value">' + overdue + "</span></div>",
     '<div class="stat muted"><span class="label">Abonos recibidos (₡)</span><span class="value">' + fmtCRC(paidCrc) + "</span></div>"
   ].join("");
 
@@ -320,11 +361,20 @@ function render() {
     list.innerHTML = '<p class="empty">Aún no hay préstamos registrados.<br>Usa el botón <strong>Nuevo</strong> para empezar tu registro.</p>';
     return;
   }
-  list.innerHTML = state.debtors.map(cardHTML).join("");
+  const rank = (kind) => ({ vencido: 0, proximo: 1, "al-dia": 2, pagado: 3, none: 4, text: 4 }[kind] ?? 4);
+  const ordered = [...state.debtors].sort((a, b) => rank(dueStatus(a).kind) - rank(dueStatus(b).kind));
+  list.innerHTML = ordered.map(cardHTML).join("");
 }
 
 function cardHTML(d) {
   const badge = d.currency === "USD" ? '<span class="badge">USD</span>' : '<span class="badge crc">CRC ₡</span>';
+  const status = dueStatus(d);
+  const dueHTML = d.due
+    ? '<div><span class="due' + (status.kind === "text" ? "" : " is-" + status.kind) + '">' + esc(status.kind === "text" ? "Pago: " + d.due : status.label) + '</span></div>'
+    : "";
+  const waButton = d.phone
+    ? '<button class="btn btn-sm btn-wa" type="button" title="Enviar saldo por WhatsApp" onclick="whatsappDebtor(\'' + d.id + '\')">' + ic("wa") + "<span>WhatsApp</span></button>"
+    : "";
   const loansHTML = d.loans.map((l) => (
     '<div class="loan">' +
       '<div class="loan-head"><span class="loan-title">' + esc(l.title) + '</span><span class="loan-bal">' + fmtMoney(d, loanBalance(l)) + '</span></div>' +
@@ -341,13 +391,14 @@ function cardHTML(d) {
   return (
     '<article class="card">' +
       '<div class="card-head"><h3>' + esc(d.name) + '</h3><div class="card-head-tools">' + badge +
-        '<button class="btn-edit" type="button" title="Editar nombre de ' + esc(d.name) + '" aria-label="Editar nombre" onclick="uiEditDebtor(\'' + d.id + '\')">' + ic("pencil") + "</button>" +
+        '<button class="btn-edit" type="button" title="Editar nombre, teléfono, fecha y nota" aria-label="Editar datos de la persona" onclick="uiEditDebtor(\'' + d.id + '\')">' + ic("pencil") + "</button>" +
       "</div></div>" +
       '<div class="balance"><span class="lbl">Saldo pendiente total</span><span class="val">' + fmtMoney(d, debtorBalance(d)) + "</span></div>" +
       '<div class="loans">' + loansHTML + "</div>" +
-      (d.due ? '<div><span class="due">Pago: ' + esc(d.due) + "</span></div>" : "") +
+      dueHTML +
       (d.note ? '<p class="note">' + esc(d.note) + "</p>" : "") +
       '<div class="actions">' +
+        waButton +
         '<button class="btn btn-sm btn-prestamo" type="button" title="Agregar otro préstamo aparte para esta persona" onclick="uiNewLoan(\'' + d.id + '\')">' + ic("plus") + "<span>Préstamo aparte</span></button>" +
         '<button class="btn btn-sm btn-del" type="button" title="Eliminar deudor" aria-label="Eliminar deudor" onclick="removeDebtor(\'' + d.id + '\')">' + ic("trash") + "</button>" +
       "</div>" +
@@ -414,11 +465,12 @@ $("#modal").addEventListener("click", (e) => { if (e.target === $("#modal")) clo
 function uiNewDebtor() {
   openModal(
     "<h2>Nuevo deudor</h2>" +
-    '<div class="field"><label>Nombre</label><input type="text" id="ndName" placeholder="Nombre de la persona"></div>' +
+    '<div class="field"><label>Nombre</label><input type="text" id="ndName" maxlength="60" placeholder="Nombre de la persona" autocomplete="name"></div>' +
+    '<div class="field"><label>Teléfono (opcional, para WhatsApp)</label><input type="tel" id="ndPhone" inputmode="tel" maxlength="20" placeholder="Ej. 8888 8888" autocomplete="tel"></div>' +
     '<div class="field"><label>Moneda</label>' +
       '<select id="ndCurrency"><option value="CRC">Colones (₡)</option><option value="USD">Dólares ($)</option></select></div>' +
     '<div class="field"><label>Préstamo inicial</label><input type="number" inputmode="decimal" min="0" step="any" id="ndPrincipal" placeholder="0.00"></div>' +
-    '<div class="field"><label>Fecha de pago (opcional)</label><input type="text" id="ndDue" placeholder="Ej. 20 de diciembre"></div>' +
+    '<div class="field"><label>Fecha de pago (opcional)</label><input type="date" id="ndDue"></div>' +
     '<div class="field"><label>Nota (opcional)</label><textarea id="ndNote" placeholder="Detalles del préstamo"></textarea></div>' +
     '<div class="modal-actions">' +
       '<button class="btn btn-ghost" type="button" onclick="closeModal()">' + ic("cancel") + "<span>Cancelar</span></button>" +
@@ -440,7 +492,8 @@ function saveDebtor() {
     id: uid(),
     name: name,
     currency: $("#ndCurrency").value,
-    due: $("#ndDue").value.trim(),
+    phone: ($("#ndPhone").value || "").trim(),
+    due: ($("#ndDue").value || "").trim(),
     note: $("#ndNote").value.trim(),
     loans: [makeLoan("Préstamo 1", principal, today(), "Préstamo inicial")]
   };
@@ -448,16 +501,20 @@ function saveDebtor() {
   save(); closeModal(); render();
 }
 
-/* ===================== Editar nombre de la persona ===================== */
+/* ===================== Editar datos de la persona ===================== */
+function isoDate(value) { return /^\d{4}-\d{2}-\d{2}$/.test(String(value || "")) ? value : ""; }
 function uiEditDebtor(debtorId) {
   const d = state.debtors.find((x) => x.id === debtorId);
   if (!d) return;
   openModal(
-    "<h2>Editar nombre</h2>" +
-    '<div class="field"><label>Nombre de la persona</label><input type="text" id="edName" maxlength="60" value="' + esc(d.name) + '" autocomplete="name"></div>' +
+    "<h2>Editar datos de " + esc(d.name) + "</h2>" +
+    '<div class="field"><label>Nombre</label><input type="text" id="edName" maxlength="60" value="' + esc(d.name) + '" autocomplete="name"></div>' +
+    '<div class="field"><label>Teléfono (opcional, para WhatsApp)</label><input type="tel" id="edPhone" inputmode="tel" maxlength="20" value="' + esc(d.phone || "") + '" autocomplete="tel" placeholder="Ej. 8888 8888"></div>' +
+    '<div class="field"><label>Fecha de pago (opcional)</label><input type="date" id="edDue" value="' + isoDate(d.due) + '"></div>' +
+    '<div class="field"><label>Nota general (opcional)</label><textarea id="edNote" placeholder="Detalle general de esta persona">' + esc(d.note || "") + "</textarea></div>" +
     '<div class="modal-actions">' +
       '<button class="btn btn-ghost" type="button" onclick="closeModal()">' + ic("cancel") + "<span>Cancelar</span></button>" +
-      '<button class="btn btn-primary" type="button" onclick="saveEditDebtor(\'' + d.id + '\')">' + ic("save") + "<span>Guardar nombre</span></button>" +
+      '<button class="btn btn-primary" type="button" onclick="saveEditDebtor(\'' + d.id + '\')">' + ic("save") + "<span>Guardar datos</span></button>" +
     "</div>"
   );
 }
@@ -471,7 +528,36 @@ function saveEditDebtor(debtorId) {
     return;
   }
   d.name = name;
+  d.phone = ($("#edPhone").value || "").trim();
+  d.due = ($("#edDue").value || "").trim();
+  d.note = ($("#edNote").value || "").trim();
   save(); closeModal(); render();
+}
+
+function whatsappPhone(d) {
+  let digits = String(d.phone || "").replace(/\D/g, "");
+  if (digits.length === 8) digits = "506" + digits;
+  return digits;
+}
+function whatsappDebtor(debtorId) {
+  const d = state.debtors.find((x) => x.id === debtorId);
+  if (!d) return;
+  const digits = whatsappPhone(d);
+  if (digits.length < 8) {
+    alert("Agrega un teléfono válido en el lápiz de la tarjeta.");
+    uiEditDebtor(debtorId);
+    return;
+  }
+  const balance = debtorBalance(d);
+  const status = dueStatus(d);
+  const lines = [
+    "Hola " + d.name + ", te escribo por el registro de préstamos.",
+    balance > 0 ? "Saldo pendiente: " + fmtMoney(d, balance) + "." : "Tu registro aparece en cero.",
+    status.label ? "Estado: " + status.label : "",
+    "Adjunto el PDF del historial si lo necesitas."
+  ].filter(Boolean);
+  const url = "https://wa.me/" + digits + "?text=" + encodeURIComponent(lines.join("\n"));
+  window.open(url, "_blank", "noopener");
 }
 
 /* ===================== Préstamo aparte (otro segmento de la misma persona) ===================== */
@@ -749,6 +835,41 @@ function clearAll() {
   save(); render();
 }
 
+/* ===================== Respaldo y restauración JSON ===================== */
+function exportBackup() {
+  if (!state.debtors.length) { alert("No hay registro para respaldar todavía."); return; }
+  const payload = { app: "prestamos-pwa", version: 3, exportedAt: new Date().toISOString(), debtors: state.debtors };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const filename = "prestamos-respaldo-" + today() + ".json";
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+function importBackup() { $("#restoreFile").click(); }
+$("#restoreFile").addEventListener("change", async (event) => {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    const list = Array.isArray(parsed) ? parsed : (parsed.debtors || []);
+    if (!Array.isArray(list) || !list.length) throw new Error("el archivo no contiene deudores");
+    const debtors = list.map(normalizeDebtor).filter((x) => x.name && Array.isArray(x.loans) && x.loans.length);
+    if (!debtors.length) throw new Error("el archivo no tiene un registro válido");
+    if (!confirm("¿Restaurar este respaldo? Reemplaza el registro actual de este dispositivo.")) return;
+    state = { debtors };
+    save(); render();
+    alert("Respaldo restaurado correctamente.");
+  } catch (err) {
+    alert("No se pudo leer el respaldo: " + (err.message || "archivo inválido"));
+  }
+});
+
 /* ===================== Exportar a Excel ===================== */
 async function exportExcel() {
   if (!state.debtors.length) { alert("No hay deudores registrados para exportar. Agrega un deudor primero."); return; }
@@ -757,10 +878,10 @@ async function exportExcel() {
   const usdTot = state.debtors.filter((d) => d.currency === "USD").reduce((s, d) => s + debtorBalance(d), 0);
   const crcTot = state.debtors.filter((d) => d.currency === "CRC").reduce((s, d) => s + debtorBalance(d), 0);
 
-  const resumen = [["Persona", "Moneda", "Total prestado", "Abonos recibidos", "Saldo pendiente", "Próximo pago", "Notas"]];
+  const resumen = [["Persona", "Moneda", "Teléfono", "Total prestado", "Abonos recibidos", "Saldo pendiente", "Próximo pago", "Notas"]];
   state.debtors.forEach((d) => {
     resumen.push([
-      d.name, d.currency === "USD" ? "USD" : "CRC",
+      d.name, d.currency === "USD" ? "USD" : "CRC", d.phone || "",
       d.loans.reduce((s, l) => s + (Number(l.principal) || 0), 0),
       debtorPaid(d), debtorBalance(d), d.due || "", d.note || ""
     ]);
@@ -785,7 +906,7 @@ async function exportExcel() {
 
   const wb = XLSX.utils.book_new();
   const ws1 = XLSX.utils.aoa_to_sheet(resumen);
-  ws1["!cols"] = [{ wch: 16 }, { wch: 8 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 42 }];
+  ws1["!cols"] = [{ wch: 16 }, { wch: 8 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 42 }];
   XLSX.utils.book_append_sheet(wb, ws1, "Resumen");
   const ws2 = XLSX.utils.aoa_to_sheet(prestamos);
   ws2["!cols"] = [{ wch: 16 }, { wch: 24 }, { wch: 16 }, { wch: 14 }, { wch: 14 }];

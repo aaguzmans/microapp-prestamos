@@ -61,36 +61,44 @@ Los totales nunca mezclan ambas divisas.
 
 ### 1.3 Pantalla principal
 
-Cuatro tarjetas de resumen:
+Cinco tarjetas de resumen:
 
 | Tarjeta | Qué muestra |
 | --- | --- |
 | Pendiente en USD | Suma de saldos pendientes en dólares. |
 | Pendiente en colones | Suma de saldos pendientes en `₡`. |
 | Deudores con saldo | Cuántas personas tienen saldo mayor a cero. |
+| Préstamos vencidos | Personas con saldo y fecha de pago anterior a hoy. |
 | Abonos recibidos (₡) | Total de pagos registrados en colones. |
 
 Debajo, una tarjeta por cada deudor con su saldo total y una caja por cada préstamo: nombre
-del préstamo, monto prestado, abonos y saldo. El lápiz junto al nombre permite corregir el
-nombre de la persona. Cada caja tiene sus propios botones de abono, aumento, historial y
-eliminación; la tarjeta también guarda la fecha de pago y la nota general.
+del préstamo, monto prestado, abonos y saldo. El lápiz junto al nombre abre los datos
+editables de la persona (nombre, teléfono, fecha y nota). Cuando tiene teléfono, aparece el
+botón **WhatsApp** con un mensaje preparado con el saldo y estado. Cada caja tiene sus propios
+botones de abono, aumento, historial y eliminación.
 
 ### 1.4 Flujo de uso
 
-1. **Agregar deudor:** botón **Nuevo** (icono `+`); captura nombre, moneda, préstamo inicial,
-   fecha de pago opcional y nota. Se crea el *Préstamo 1* con su primer movimiento. El lápiz
-   junto al nombre abre **Editar nombre** y actualiza únicamente ese campo.
+1. **Agregar deudor:** botón **Nuevo** (icono `+`); captura nombre, teléfono opcional, moneda,
+   préstamo inicial, fecha de pago opcional y nota. Se crea el *Préstamo 1* con su primer
+   movimiento. El lápiz abre **Editar datos** para corregir nombre, teléfono, fecha y nota.
 2. **Préstamo aparte:** botón **Préstamo aparte** de la tarjeta; captura nombre opcional del
    préstamo, monto, fecha y nota. Crea un segmento independiente para esa misma persona.
 3. **Abono dirigido:** en la caja del préstamo, botón **Abono**; el pago solo resta de ese
    préstamo y registra su saldo corrido.
 4. **Aumentar un préstamo:** botón **Aumentar** sobre el mismo préstamo; suma dinero a esa
    obligación y el saldo sube con signo `+`.
-5. **Historial y PDF:** botón **Historial** de cada préstamo; en el modal, botón **PDF** para
+5. **Estado de pago:** la fecha real se clasifica como **vencido**, **vence en ≤7 días**,
+   **al día** o **pagado**; las tarjetas vencidas aparecen primero.
+6. **WhatsApp:** si la persona tiene teléfono, el botón **WhatsApp** abre el chat con un texto
+   que incluye saldo y estado; el PDF del historial se adjunta manualmente.
+7. **Historial y PDF:** botón **Historial** de cada préstamo; en el modal, botón **PDF** para
    ese préstamo específico (ver sección 1.5).
-6. **Eliminar:** la papelera de cada caja borra ese préstamo; la papelera de la tarjeta borra
+8. **Eliminar:** la papelera de cada caja borra ese préstamo; la papelera de la tarjeta borra
    a la persona con todos sus préstamos. **Vaciar** borra todo el registro local.
-7. **Exportar a Excel:** botón **Excel** de la barra superior; ver sección 1.6.
+9. **Respaldar y restaurar:** **Respaldo** descarga un JSON con todo el registro; **Restaurar**
+   lo recupera en este dispositivo (ver sección 1.6).
+10. **Exportar a Excel:** botón **Excel** de la barra superior; ver sección 1.7.
 
 ### 1.5 Historial por préstamo y PDF para compartir por WhatsApp
 
@@ -112,12 +120,21 @@ encabezado, resumen, tabla (Fecha, Tipo, Concepto, Monto, Saldo) y totales:
 - La librería **jsPDF** se carga desde CDN; la primera visita con conexión la descarga y queda
   en caché para usos posteriores.
 
-### 1.6 Exportar a Excel (respaldo)
+### 1.6 Respaldo JSON y restauración
+
+- **Respaldo** descarga `prestamos-respaldo-AAAA-MM-DD.json` con deudores, teléfonos, fechas,
+  notas, préstamos, abonos y movimientos.
+- **Restaurar** abre el selector de archivos del dispositivo, valida que el JSON tenga deudores
+  y reemplaza el registro local tras una confirmación.
+- El respaldo no depende de conexión: guárdalo en correo, Drive, mensajes o almacenamiento del
+  equipo para recuperar la app en otro teléfono o después de limpiar datos del navegador.
+
+### 1.7 Exportar a Excel (respaldo)
 
 El botón **Excel** genera un libro `.xlsx` con tres hojas:
 
-- **Resumen:** una fila por persona con moneda, total prestado, abonos, saldo pendiente,
-  próximo pago y nota; al final los totales de pendiente en USD y CRC.
+- **Resumen:** una fila por persona con moneda, teléfono, total prestado, abonos, saldo
+  pendiente, próximo pago y nota; al final los totales de pendiente en USD y CRC.
 - **Prestamos:** una fila por cada préstamo independiente con persona, nombre del préstamo,
   monto prestado, abonos y saldo.
 - **Movimientos:** una fila por operación con persona, préstamo, fecha, concepto, tipo
@@ -132,21 +149,22 @@ Detalles del guardado:
 - La generación usa **SheetJS (`xlsx`)** desde CDN; la primera carga requiere conexión y luego
   queda en caché.
 
-### 1.7 Dónde se guardan los datos
+### 1.8 Dónde se guardan los datos
 
-- Clave de `localStorage`: **`prestamos_pwa_v2`**.
+- Clave de `localStorage`: **`prestamos_pwa_v3`**.
 - Persisten al cerrar el navegador; son locales al dispositivo/navegador y no se sincronizan
   entre varios equipos.
-- Los registros guardados con versiones anteriores (`prestamos_pwa_v2`) se convierten
-  automáticamente al abrir la app: cada deudor pasa a tener su primer préstamo y mantiene su
-  saldo, abonos e historial.
-- No se suben al repositorio de GitHub: el código no contiene datos del usuario; el Excel es
-  el respaldo manual que el usuario guarda donde quiera.
+- Los registros guardados con versiones anteriores (`prestamos_pwa_v2`, `prestamos_pwa_v1`) se
+  convierten automáticamente al abrir la app: cada deudor pasa a tener su primer préstamo y
+  mantiene su saldo, abonos e historial.
+- No se suben al repositorio de GitHub: el código no contiene datos del usuario. Usa
+  **Respaldo JSON** para mover el registro completo entre dispositivos y **Excel** para revisión
+  en hojas de cálculo.
 
-### 1.8 Modo offline e instalación (PWA)
+### 1.9 Modo offline e instalación (PWA)
 
 - `manifest.webmanifest` define nombre, colores, orientación vertical e íconos de 192 y 512 px.
-- `sw.js` (service worker, caché `prestamos-pwa-v7`) guarda la página, el manifest, los íconos
+- `sw.js` (service worker, caché `prestamos-pwa-v8`) guarda la página, el manifest, los íconos
   y las dos librerías de CDN (Excel y PDF); la primera visita con conexión queda disponible sin
   conexión.
 - Instalación: en Chrome/Android, menú **⋮ → Agregar a pantalla de inicio**; en iOS Safari,
@@ -154,7 +172,7 @@ Detalles del guardado:
 - El service worker solo opera en `https://` o `localhost`; en desarrollo local se sirve con
   un servidor pequeño (ver sección 4).
 
-### 1.9 Diseño adaptable, modales e iconos
+### 1.10 Diseño adaptable, modales e iconos
 
 - La interfaz usa espaciados, radios y tipados escalables (`clamp`) para que totales, tarjetas
   y botones no se rompan en pantallas angostas; no hay desplazamiento horizontal a 360, 390 px
@@ -170,7 +188,7 @@ Detalles del guardado:
   es hoja inferior en móvil y centrado en pantallas grandes.
 - En pantallas de al menos 720 px las tarjetas pasan a dos columnas; en móvil se apilan.
 
-### 1.10 Temas de color
+### 1.11 Temas de color
 
 El botón de colores en la barra superior recorre cuatro paletas armoniosas:
 
@@ -223,7 +241,8 @@ Cada deudor en `state.debtors[]` posee un arreglo de préstamos independientes:
   "id": "d-ab12c3",
   "name": "Ejemplo",
   "currency": "CRC",
-  "due": "15 de diciembre",
+  "phone": "8888 8888",
+  "due": "2026-12-15",
   "note": "…",
   "loans": [
     {
@@ -245,7 +264,8 @@ Cada deudor en `state.debtors[]` posee un arreglo de préstamos independientes:
 | `id` | texto | Identificador único del deudor. |
 | `name` | texto | Nombre visible en la tarjeta. |
 | `currency` | `USD` \| `CRC` | Moneda; define el formato de los montos. |
-| `due` | texto | Fecha o compromiso de pago general. |
+| `phone` | texto | Teléfono opcional usado por el botón de WhatsApp. |
+| `due` | texto ISO `AAAA-MM-DD` | Fecha general de pago; alimenta el estado vencido/próximo/al día. |
 | `note` | texto | Comentario libre de la persona. |
 | `loans[]` | arreglo | Préstamos independientes de esa persona. |
 | `loans[].id` | texto | Identificador del préstamo. |
