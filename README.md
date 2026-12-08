@@ -90,8 +90,9 @@ botones de abono, aumento, historial y eliminación.
    obligación y el saldo sube con signo `+`.
 5. **Estado de pago:** la fecha real se clasifica como **vencido**, **vence en ≤7 días**,
    **al día** o **pagado**; las tarjetas vencidas aparecen primero.
-6. **WhatsApp:** si la persona tiene teléfono, el botón **WhatsApp** abre el chat con un texto
-   que incluye saldo y estado; el PDF del historial se adjunta manualmente.
+6. **WhatsApp:** si la persona tiene teléfono, el botón **WhatsApp** prepara un mensaje con
+   saldo y estado. En dispositivos compatibles comparte el PDF resumen adjunto; si el navegador
+   no admite ese envío, descarga el PDF y abre el chat para adjuntarlo manualmente.
 7. **Historial y PDF:** botón **Historial** de cada préstamo; en el modal, botón **PDF** para
    ese préstamo específico (ver sección 1.5).
 8. **Eliminar:** la papelera de cada caja borra ese préstamo; la papelera de la tarjeta borra
@@ -164,7 +165,7 @@ Detalles del guardado:
 ### 1.9 Modo offline e instalación (PWA)
 
 - `manifest.webmanifest` define nombre, colores, orientación vertical e íconos de 192 y 512 px.
-- `sw.js` (service worker, caché `prestamos-pwa-v8`) guarda la página, el manifest, los íconos
+- `sw.js` (service worker, caché `prestamos-pwa-v9`) guarda la página, el manifest, los íconos
   y las dos librerías de CDN (Excel y PDF); la primera visita con conexión queda disponible sin
   conexión.
 - Instalación: en Chrome/Android, menú **⋮ → Agregar a pantalla de inicio**; en iOS Safari,
@@ -330,6 +331,7 @@ El script opcional `publicar.sh` crea el repositorio, hace push y activa Pages c
 | Formatos de moneda | Funciones `fmtUSD` y `fmtCRC` en `index.html`. |
 | Columnas y hojas del Excel exportado | Función `exportExcel()` en `index.html`. |
 | Contenido y diseño del PDF de un préstamo | Funciones `buildHistoryPDF()` y `shareHistoryPDF()` en `index.html`. |
+| Resumen PDF enviado por WhatsApp de una persona | Funciones `buildDebtorPDF()` y `whatsappDebtor()` en `index.html`. |
 | Paletas y ciclo de temas | Bloque de variables CSS `:root` / `[data-theme]` y funciones `applyTheme()`, `cycleTheme()`. |
 | Nombre corto de la app e íconos | `manifest.webmanifest` (`name`, `icons`). |
 | Nombre de la caché offline | Constante `CACHE_NAME` en `sw.js` (cambiarla en cada versión para invalidar la caché vieja). |

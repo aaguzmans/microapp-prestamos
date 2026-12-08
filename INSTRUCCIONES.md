@@ -68,8 +68,8 @@ git push -u origin main
   abonos ni movimientos.
 - La fecha de pago real muestra **vencido**, **vence pronto** o **al día**; las tarjetas
   vencidas aparecen primero.
-- Con teléfono registrado, el botón **WhatsApp** abre un mensaje con el saldo y estado; el PDF
-  del historial se adjunta manualmente en el chat.
+- Con teléfono registrado, el botón **WhatsApp** prepara el mensaje con saldo y estado; en
+  dispositivos compatibles adjunta el PDF resumen, y si no lo descarga para adjuntarlo manualmente.
 - Dentro del botón **Historial** de cada préstamo, el botón **PDF** genera el resumen y la
   tabla de ese segmento para enviarla por WhatsApp o descargarla manualmente.
 - El botón de colores de la barra superior cambia entre Azul, Océano, Atardecer y Noche; la

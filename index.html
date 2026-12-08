@@ -539,7 +539,7 @@ function whatsappPhone(d) {
   if (digits.length === 8) digits = "506" + digits;
   return digits;
 }
-function whatsappDebtor(debtorId) {
+async function whatsappDebtor(debtorId) {
   const d = state.debtors.find((x) => x.id === debtorId);
   if (!d) return;
   const digits = whatsappPhone(d);
@@ -554,9 +554,42 @@ function whatsappDebtor(debtorId) {
     "Hola " + d.name + ", te escribo por el registro de préstamos.",
     balance > 0 ? "Saldo pendiente: " + fmtMoney(d, balance) + "." : "Tu registro aparece en cero.",
     status.label ? "Estado: " + status.label : "",
-    "Adjunto el PDF del historial si lo necesitas."
+    "Adjunto el resumen de sus préstamos."
   ].filter(Boolean);
-  const url = "https://wa.me/" + digits + "?text=" + encodeURIComponent(lines.join("\n"));
+  const message = lines.join("\n");
+
+  let file = null;
+  try {
+    if (window.jspdf && window.jspdf.jsPDF) {
+      const blob = buildDebtorPDF(d);
+      const filename = "resumen-" + safeSlug(d.name) + "-" + today() + ".pdf";
+      file = new File([blob], filename, { type: "application/pdf" });
+    }
+  } catch (err) {
+    file = null;
+  }
+
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: "Resumen de " + d.name, text: message });
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+  }
+
+  if (file) {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 8000);
+    await new Promise((resolve) => setTimeout(resolve, 350));
+  }
+  const url = "https://wa.me/" + digits + "?text=" + encodeURIComponent(message);
   window.open(url, "_blank", "noopener");
 }
 
@@ -721,6 +754,87 @@ function safeSlug(s) {
   return String(s).normalize("NFD").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "historial";
 }
 
+function buildDebtorPDF(d) {
+  if (!window.jspdf || !window.jspdf.jsPDF) throw new Error("Librería PDF no cargada");
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const margin = 14, contentW = 210 - margin * 2;
+  let y = 18;
+  doc.setFontSize(16); doc.setFont("helvetica", "bold"); doc.setTextColor(31, 52, 92);
+  doc.text("Resumen de préstamos", margin, y); y += 7;
+  doc.setFontSize(9); doc.setFont("helvetica", "normal"); doc.setTextColor(90, 105, 125);
+  doc.text("Generado: " + new Date().toLocaleString("es-CR"), margin, y); y += 8;
+  doc.setFontSize(13); doc.setFont("helvetica", "bold"); doc.setTextColor(20, 30, 50);
+  doc.text(d.name + (d.phone ? " · " + d.phone : "") + "  (" + (d.currency === "USD" ? "USD $" : "CRC ₡") + ")", margin, y); y += 8;
+
+  const totalPrincipal = d.loans.reduce((s, l) => s + (Number(l.principal) || 0), 0);
+  const totalPaid = d.loans.reduce((s, l) => s + (Number(l.paid) || 0), 0);
+  const totalBalance = debtorBalance(d);
+  const status = dueStatus(d);
+  const summaryLines = [
+    ["Monto prestado", fmtMoney(d, totalPrincipal)],
+    ["Abonos recibidos", fmtMoney(d, totalPaid)],
+    ["Saldo pendiente", fmtMoney(d, totalBalance)],
+    ["Estado", status.label || "Sin fecha de pago"]
+  ];
+  if (d.note) summaryLines.push(["Nota", d.note]);
+  doc.setFontSize(10);
+  summaryLines.forEach(([k, v]) => {
+    doc.setFont("helvetica", "normal"); doc.setTextColor(70, 85, 110); doc.text(k, margin, y);
+    doc.setFont("helvetica", "bold"); doc.setTextColor(20, 30, 50);
+    doc.text(String(v), margin + contentW, y, { align: "right" });
+    y += 6;
+  });
+  y += 3;
+
+  const cols = [
+    { t: "Fecha", x: margin, w: 22 },
+    { t: "Tipo", x: margin + 22, w: 22 },
+    { t: "Concepto", x: margin + 44, w: 72 },
+    { t: "Monto", x: margin + 116, w: 30 },
+    { t: "Saldo", x: margin + 146, w: 36 }
+  ];
+
+  d.loans.forEach((l, loanIndex) => {
+    if (y > 245) { doc.addPage(); y = 20; }
+    doc.setFontSize(11); doc.setFont("helvetica", "bold"); doc.setTextColor(20, 30, 50);
+    doc.text((loanIndex + 1) + ". " + l.title, margin, y); y += 5.5;
+    doc.setFontSize(9); doc.setFont("helvetica", "normal"); doc.setTextColor(70, 85, 110);
+    doc.text("Prestado " + fmtMoney(d, l.principal) + " · Abonos " + fmtMoney(d, l.paid || 0) + " · Saldo " + fmtMoney(d, loanBalance(l)), margin, y);
+    y += 6;
+
+    doc.setFillColor(68, 114, 196); doc.setTextColor(255, 255, 255); doc.setFontSize(9); doc.setFont("helvetica", "bold");
+    doc.rect(margin, y - 3.5, contentW, 6.5, "F");
+    cols.forEach((c) => doc.text(c.t, c.x + 1.5, y));
+    y += 8; doc.setFont("helvetica", "normal"); doc.setTextColor(35, 45, 65);
+
+    if (!l.movements.length) {
+      doc.text("Sin movimientos registrados.", cols[0].x + 1.5, y);
+      y += 6;
+      return;
+    }
+    l.movements.forEach((m, idx) => {
+      if (y > 272) { doc.addPage(); y = 20; }
+      const tipo = m.kind === "abono" ? "Abono" : "Préstamo";
+      const amt = (m.kind === "abono" ? "− " : "+ ") + fmtMoney(d, m.amount);
+      const lines = doc.splitTextToSize(m.label || "", cols[2].w - 2);
+      const rowH = Math.max(6, lines.length * 4.4);
+      if (idx % 2 === 0) { doc.setFillColor(244, 247, 252); doc.rect(margin, y - 3.6, contentW, rowH, "F"); doc.setFillColor(255, 255, 255); }
+      doc.text(m.date || "s/f", cols[0].x + 1.5, y);
+      doc.text(tipo, cols[1].x + 1.5, y);
+      doc.text(lines, cols[2].x + 1.5, y);
+      doc.text(amt, cols[3].x + 1.5, y);
+      doc.text(fmtMoney(d, m.balance), cols[4].x + 1.5, y);
+      y += rowH;
+    });
+    y += 3;
+  });
+
+  doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(120, 130, 145);
+  doc.text("Generado desde la app «Préstamos y abonos» (PWA). Los datos se guardan en este dispositivo.", margin, 287);
+  return doc.output("blob");
+}
+
 function buildHistoryPDF(d, l) {
   if (!window.jspdf || !window.jspdf.jsPDF) throw new Error("Librería PDF no cargada");
   const { jsPDF } = window.jspdf;
@@ -795,8 +909,9 @@ async function shareHistoryPDF(loanId) {
     const blob = buildHistoryPDF(d, l);
     const filename = "historial-" + safeSlug(d.name) + "-" + safeSlug(l.title) + "-" + today() + ".pdf";
     const file = new File([blob], filename, { type: "application/pdf" });
+    const message = "Hola " + d.name + ", adjunto el historial de “" + l.title + "”. Saldo pendiente: " + fmtMoney(d, loanBalance(l)) + ".";
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: "Historial de " + l.title });
+      await navigator.share({ files: [file], title: "Historial de " + l.title, text: message });
     } else {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
